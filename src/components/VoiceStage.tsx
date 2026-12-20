@@ -6,6 +6,7 @@ import {
   HeadphoneOff,
   Headphones,
   Keyboard,
+  Lock,
   Maximize2,
   Mic,
   MicOff,
@@ -77,6 +78,7 @@ interface VoiceStageProps {
   rcReceivedText: string | null;
   onToggleTheaterMode: () => void;
   onInviteFriend?: () => void;
+  hasNitro?: boolean;
   onJoin: () => void;
   onLeave: () => void;
   onToggleMute: () => void;
@@ -141,6 +143,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   rcReceivedText,
   onToggleTheaterMode,
   onInviteFriend,
+  hasNitro = false,
   onJoin,
   onLeave,
   onToggleMute,
@@ -813,20 +816,40 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                           </div>
                           <div className="mb-1 text-[10px] text-[#64748b]">الدقة</div>
                           <div className="mb-2.5 grid grid-cols-3 gap-1">
-                            {RESOLUTIONS.map((res) => (
-                              <button
-                                key={res}
-                                onClick={() => onApplyQuality({ ...quality, resolution: res })}
-                                className={`rounded-lg py-1 font-mono text-[11px] font-semibold transition-colors ${
-                                  quality.resolution === res
-                                    ? 'bg-[#5865f2] text-white'
-                                    : 'bg-[#202024] text-[#94a3b8] hover:text-white'
-                                }`}
-                              >
-                                {res}
-                              </button>
-                            ))}
+                            {RESOLUTIONS.map((res) => {
+                              const locked1080 = res === '1080p' && !hasNitro;
+                              return (
+                                <button
+                                  key={res}
+                                  type="button"
+                                  disabled={locked1080}
+                                  title={
+                                    locked1080
+                                      ? 'بث 1080p مغلق — يتطلب نيترو من صاحب الموقع أو إنجاز مهمة المكالمة (5 دقائق)'
+                                      : undefined
+                                  }
+                                  onClick={() => {
+                                    if (!locked1080) onApplyQuality({ ...quality, resolution: res });
+                                  }}
+                                  className={`inline-flex items-center justify-center gap-0.5 rounded-lg py-1 font-mono text-[11px] font-semibold transition-colors ${
+                                    locked1080
+                                      ? 'cursor-not-allowed bg-[#121214] text-[#6d7178] ring-1 ring-white/[0.06]'
+                                      : quality.resolution === res
+                                        ? 'bg-[#5865f2] text-white'
+                                        : 'bg-[#202024] text-[#94a3b8] hover:text-white'
+                                  }`}
+                                >
+                                  {locked1080 && <Lock className="h-2.5 w-2.5" />}
+                                  <span>{res}</span>
+                                </button>
+                              );
+                            })}
                           </div>
+                          {!hasNitro && (
+                            <div className="mb-2 rounded-lg bg-[#a855f7]/10 px-2 py-1.5 text-[10px] leading-4 text-[#d8b4fe]">
+                              دقة 1080p مغلقة — يُمنح النيترو من صاحب الموقع أو عبر التحدث مع صديقك 5 دقائق في المهام.
+                            </div>
+                          )}
                           <div className="mb-1 text-[10px] text-[#64748b]">معدل الإطارات (FPS)</div>
                           <div className="grid grid-cols-3 gap-1">
                             {FPS_OPTIONS.map((fps) => (

@@ -21,6 +21,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isSiteOwner() {
+      return isSignedIn() && request.auth.token.email == 'mrnanzt7@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -317,6 +321,37 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen &&
+        (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidUserRewards(data) {
+      return data.keys().hasAll(['uid', 'coins', 'callSeconds', 'messagesSent', 'invitesSent', 'claimedQuests', 'ownedItems', 'equippedTheme', 'equippedBadge', 'tempNitroUntilMs', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'coins', 'callSeconds', 'messagesSent', 'invitesSent', 'claimedQuests', 'ownedItems', 'equippedTheme', 'equippedBadge', 'tempNitroUntilMs', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.coins is number && data.coins >= 0 && data.coins <= 100000 &&
+        data.callSeconds is number && data.callSeconds >= 0 && data.callSeconds <= 10000000 &&
+        data.messagesSent is number && data.messagesSent >= 0 && data.messagesSent <= 10000000 &&
+        data.invitesSent is number && data.invitesSent >= 0 && data.invitesSent <= 1000000 &&
+        isValidStringList(data.claimedQuests, 20) &&
+        isValidStringList(data.ownedItems, 60) &&
+        data.equippedTheme is string && data.equippedTheme.size() <= 64 &&
+        data.equippedBadge is string && data.equippedBadge.size() <= 64 &&
+        data.tempNitroUntilMs is number && data.tempNitroUntilMs >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNitroGrant(data) {
+      return data.keys().hasAll(['uid', 'active', 'expiresAtMs', 'grantedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'active', 'expiresAtMs', 'grantedBy', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.active is bool &&
+        data.expiresAtMs is number && data.expiresAtMs >= 0 &&
+        data.grantedBy is string && data.grantedBy.size() <= 120 &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // 1. Public user profile (NO PII)
@@ -367,6 +402,23 @@ service cloud.firestore {
           incoming().joinedAt == existing().joinedAt &&
           incoming().diff(existing()).affectedKeys().hasOnly(['serverName', 'iconURL']);
         allow delete: if isOwner(userId) && isVerifiedEmail() && isValidId(serverId);
+      }
+
+      // 3b. Per-user rewards, shop items, quest progress, and temp quest Nitro
+      match /rewards/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'state';
+        allow list: if false;
+        allow create: if isOwner(userId) && isVerifiedEmail() && isValidId(userId) && docId == 'state' &&
+          isValidUserRewards(incoming()) &&
+          incoming().uid == userId &&
+          incoming().tempNitroUntilMs == 0 &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isVerifiedEmail() && isValidId(userId) && docId == 'state' &&
+          isValidUserRewards(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().tempNitroUntilMs <= request.time.toMillis() + 660000 &&
+          incoming().updatedAt == request.time;
+        allow delete: if false;
       }
     }
 
@@ -672,6 +724,21 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
       allow delete: if isSignedIn() && isVerifiedEmail() && isValidId(callId) &&
         (request.auth.uid in existing().participantIds);
+    }
+
+    // 13. Site-owner-controlled Nitro / 1080p stream grants
+    match /nitroGrants/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (userId == request.auth.uid || isSiteOwner());
+      allow list: if isSiteOwner();
+      allow create: if isSiteOwner() && isValidId(userId) &&
+        isValidNitroGrant(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time;
+      allow update: if isSiteOwner() && isValidId(userId) &&
+        isValidNitroGrant(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isSiteOwner() && isValidId(userId);
     }
   }
 }

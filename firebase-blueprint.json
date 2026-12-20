@@ -261,6 +261,38 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "type", "status", "callerId", "callerName", "callerAvatar", "calleeId", "calleeName", "calleeAvatar", "participantIds", "createdAt", "updatedAt"]
+    },
+    "UserRewards": {
+      "title": "UserRewards",
+      "description": "User coins, quest progress, owned shop items (themes/icons/emojis), equipped theme, and temporary quest Nitro expiry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "coins": { "type": "number" },
+        "callSeconds": { "type": "number" },
+        "messagesSent": { "type": "number" },
+        "invitesSent": { "type": "number" },
+        "claimedQuests": { "type": "array" },
+        "ownedItems": { "type": "array" },
+        "equippedTheme": { "type": "string", "maxLength": 64 },
+        "equippedBadge": { "type": "string", "maxLength": 64 },
+        "tempNitroUntilMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "coins", "callSeconds", "messagesSent", "invitesSent", "claimedQuests", "ownedItems", "equippedTheme", "equippedBadge", "tempNitroUntilMs", "updatedAt"]
+    },
+    "NitroGrant": {
+      "title": "NitroGrant",
+      "description": "Owner-controlled Nitro / 1080p stream entitlement for a specific user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "active": { "type": "boolean" },
+        "expiresAtMs": { "type": "number" },
+        "grantedBy": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "active", "expiresAtMs", "grantedBy", "updatedAt"]
     }
   },
   "firestore": {
@@ -327,6 +359,14 @@
     "/calls/{callId}": {
       "schema": { "$ref": "#/entities/CallSession" },
       "description": "Live ringing sessions and voice call invitations."
+    },
+    "/users/{userId}/rewards/{docId}": {
+      "schema": { "$ref": "#/entities/UserRewards" },
+      "description": "Per-user shop inventory, coins, quest progress, and temporary quest Nitro."
+    },
+    "/nitroGrants/{userId}": {
+      "schema": { "$ref": "#/entities/NitroGrant" },
+      "description": "Site-owner-controlled Nitro / 1080p streaming grants."
     }
   }
 }

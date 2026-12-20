@@ -8,13 +8,17 @@ import {
   Paperclip,
   PhoneCall,
   SendHorizontal,
+  SmilePlus,
   Volume2,
   X,
 } from 'lucide-react';
 import { formatFileSize, prepareAttachmentFile, PreparedAttachment } from '../lib/attachments';
 import { loadDmAttachmentDataUrl } from '../lib/firestoreActions';
+import { containsExternalEmoji, stripExternalEmojis } from '../lib/shopCatalog';
 import { DmMessageDoc, DmThreadDoc, formatMessageTime, LIMITS } from '../types/chat';
 import { Avatar } from './Avatar';
+import { MessageContent } from './MessageContent';
+import { ShopEmojiPicker } from './ShopEmojiPicker';
 
 interface DmChatAreaProps {
   thread: DmThreadDoc | null;
@@ -34,6 +38,9 @@ interface DmChatAreaProps {
     channelId: string;
     inviteCode?: string;
   }) => Promise<void>;
+  ownedItems?: string[];
+  themeClass?: string;
+  onOpenShop?: () => void;
 }
 
 interface AttachmentViewProps {
@@ -146,6 +153,9 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   onSendAttachment,
   onCallFriend,
   onJoinCallInvite,
+  ownedItems = ['emoji_hi'],
+  themeClass = 'bg-[#1a1a1e]',
+  onOpenShop,
 }) => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -154,6 +164,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   const [preparing, setPreparing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -205,6 +216,10 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
     if (e) e.preventDefault();
     const clean = draft.trim();
     if ((!clean && !pendingAttachment) || sending || preparing) return;
+    if (containsExternalEmoji(clean)) {
+      setUploadError('مسموح فقط بإيموجيات موقع مجلس الخاصة! الإيموجيات الخارجية من لوحة المفاتيح ممنوعة.');
+      return;
+    }
     setSending(true);
     setUploadError(null);
     try {
@@ -245,7 +260,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
 
   return (
     <div
-      className="relative flex min-w-0 flex-1 flex-col bg-[#1a1a1e]"
+      className={`relative flex min-w-0 flex-1 flex-col ${themeClass}`}
       onDragOver={(e) => {
         e.preventDefault();
         if (!dragging) setDragging(true);
@@ -341,9 +356,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
                 </div>
 
                 {msg.content && (
-                  <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-[#e2e8f0]">
-                    {msg.content}
-                  </p>
+                  <MessageContent text={msg.content} />
                 )}
 
                 {msg.attachmentId && (
@@ -391,7 +404,15 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="shrink-0 px-5 pt-1 pb-5">
+      <div className="relative shrink-0 px-5 pt-1 pb-5">
+        {showEmojiPicker && (
+          <ShopEmojiPicker
+            ownedItems={ownedItems}
+            onClose={() => setShowEmojiPicker(false)}
+            onOpenShop={onOpenShop}
+            onPick={(token) => setDraft((prev) => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}${token} `)}
+          />
+        )}
         {uploadError && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#da373c]/30 bg-[#da373c]/10 px-3 py-2 text-xs text-red-300">
             <span>{uploadError}</span>
@@ -463,11 +484,29 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
             >
               <ImageIcon className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setShowEmojiPicker((v) => !v)}
+              title="إيموجيات مجلس الخاصة"
+              aria-label="إيموجيات مجلس الخاصة"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[#949ba4] transition-colors hover:bg-white/[0.08] hover:text-white"
+            >
+              <SmilePlus className="h-4 w-4" />
+            </button>
           </div>
 
           <textarea
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (containsExternalEmoji(val)) {
+                setUploadError('مسموح فقط بإيموجيات موقع مجلس الخاصة! الإيموجيات الخارجية ممنوعة.');
+                setDraft(stripExternalEmojis(val));
+                return;
+              }
+              setUploadError(null);
+              setDraft(val);
+            }}
             onPaste={handlePaste}
             maxLength={LIMITS.messageContentMax}
             rows={1}

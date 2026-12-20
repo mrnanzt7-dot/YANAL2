@@ -37,6 +37,7 @@ import {
 } from '../types/chat';
 import { PreparedAttachment, splitBase64IntoChunks } from './attachments';
 import { db, handleFirestoreError, OperationType, usernameToHandleKey } from './firebase';
+import { UserRewardsDoc } from './shopCatalog';
 
 function trimTo(val: string, max: number): string {
   return val.trim().slice(0, max);
@@ -1168,4 +1169,45 @@ export async function deleteDmCallSignal(threadId: string, signalId: string): Pr
     // Best-effort cleanup of ephemeral signaling documents
   }
 }
+
+export async function saveUserRewards(rewards: UserRewardsDoc): Promise<void> {
+  const ref = doc(db, 'users', rewards.uid, 'rewards', 'state');
+  try {
+    await setDoc(ref, {
+      uid: rewards.uid,
+      coins: Math.max(0, Math.min(100000, Math.round(rewards.coins))),
+      callSeconds: Math.max(0, Math.min(10000000, Math.round(rewards.callSeconds))),
+      messagesSent: Math.max(0, Math.min(10000000, Math.round(rewards.messagesSent))),
+      invitesSent: Math.max(0, Math.min(1000000, Math.round(rewards.invitesSent))),
+      claimedQuests: rewards.claimedQuests.slice(0, 20),
+      ownedItems: rewards.ownedItems.slice(0, 60),
+      equippedTheme: (rewards.equippedTheme || 'theme_default').slice(0, 64),
+      equippedBadge: (rewards.equippedBadge || '').slice(0, 64),
+      tempNitroUntilMs: Math.max(0, Math.round(rewards.tempNitroUntilMs || 0)),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${rewards.uid}/rewards/state`);
+  }
+}
+
+export async function grantUserNitro(params: {
+  targetUid: string;
+  active: boolean;
+  expiresAtMs: number;
+  grantedBy: string;
+}): Promise<void> {
+  try {
+    await setDoc(doc(db, 'nitroGrants', params.targetUid), {
+      uid: params.targetUid,
+      active: params.active,
+      expiresAtMs: Math.max(0, Math.round(params.expiresAtMs)),
+      grantedBy: trimTo(params.grantedBy, 120),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `nitroGrants/${params.targetUid}`);
+  }
+}
+
 

@@ -66,6 +66,7 @@ import {
   deleteServer,
   editChannelMessage,
   findUserByUsername,
+  grantUserNitro,
   joinServer,
   joinServerByInviteCode,
   joinVoiceChannel,
@@ -76,6 +77,7 @@ import {
   openOrCreateDmThread,
   regenerateInviteCode,
   removeAllJoinedServers,
+  saveUserRewards,
   sendChannelMessage,
   sendDmCallInviteMessage,
   sendDmMessage,
@@ -90,6 +92,18 @@ import {
   updateVoiceState,
 } from './lib/firestoreActions';
 import { ringtone } from './lib/ringtone';
+import {
+  defaultUserRewards,
+  isNitroActive,
+  NitroGrantDoc,
+  QUEST_DEFINITIONS,
+  QUEST_NITRO_DURATION_MS,
+  SHOP_ITEMS,
+  SHOP_THEME_CLASSES,
+  ShopCategory,
+  SITE_OWNER_EMAIL,
+  UserRewardsDoc,
+} from './lib/shopCatalog';
 import {
   CallSessionDoc,
   ChannelDoc,
@@ -187,6 +201,10 @@ function MajlisApp() {
   const [activeDmThreadId, setActiveDmThreadId] = useState<string | null>(null);
   const [dmMessages, setDmMessages] = useState<DmMessageDoc[]>([]);
   const [callSessions, setCallSessions] = useState<CallSessionDoc[]>([]);
+  const [rewards, setRewards] = useState<UserRewardsDoc>(() => defaultUserRewards('anon'));
+  const [myNitroGrant, setMyNitroGrant] = useState<NitroGrantDoc | null>(null);
+  const [allNitroGrants, setAllNitroGrants] = useState<NitroGrantDoc[]>([]);
+  const [nowTick, setNowTick] = useState(() => Date.now());
 
   const [voiceParticipantsByChannel, setVoiceParticipantsByChannel] = useState<
     Record<string, VoiceParticipantDoc[]>
@@ -391,6 +409,77 @@ function MajlisApp() {
     return () => window.clearTimeout(timer);
   }, [outgoingCall?.id]);
 
+  const isSiteOwner = useMemo(() => {
+    const em = auth.currentUser?.email?.toLowerCase() || '';
+    return em === SITE_OWNER_EMAIL;
+  }, [uid]);
+
+  // Subscribe to current user's rewards, shop items, and quest progress
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    const ref = doc(db, 'users', uid, 'rewards', 'state');
+    const unsub = onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.exists()) {
+          setRewards(snap.data() as UserRewardsDoc);
+        } else {
+          const fresh = defaultUserRewards(uid);
+          setRewards(fresh);
+          saveUserRewards(fresh).catch(() => {});
+        }
+      },
+      (err) => console.warn('Rewards listener warning:', err)
+    );
+    return unsub;
+  }, [authReady, uid]);
+
+  // Subscribe to current user's owner-granted Nitro entitlement
+  useEffect(() => {
+    if (!authReady || !uid) {
+      setMyNitroGrant(null);
+      return;
+    }
+    const ref = doc(db, 'nitroGrants', uid);
+    const unsub = onSnapshot(
+      ref,
+      (snap) => {
+        setMyNitroGrant(snap.exists() ? (snap.data() as NitroGrantDoc) : null);
+      },
+      () => setMyNitroGrant(null)
+    );
+    return unsub;
+  }, [authReady, uid]);
+
+  // Subscribe to all Nitro grants for site owner management panel
+  useEffect(() => {
+    if (!authReady || !uid || !isSiteOwner) {
+      setAllNitroGrants([]);
+      return;
+    }
+    const q = query(collection(db, 'nitroGrants'), limit(50));
+    const unsub = onSnapshot(
+      q,
+      (snap) => setAllNitroGrants(snap.docs.map((d) => d.data() as NitroGrantDoc)),
+      () => setAllNitroGrants([])
+    );
+    return unsub;
+  }, [authReady, uid, isSiteOwner]);
+
+  // Live ticker for Nitro countdown display
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const nitroStatus = useMemo(
+    () => isNitroActive(myNitroGrant, rewards, isSiteOwner),
+    [myNitroGrant, rewards, isSiteOwner, nowTick]
+  );
+
+  const equippedThemeClass =
+    SHOP_THEME_CLASSES[rewards.equippedTheme] || 'bg-[#1a1a1e]';
+
   // Subscribe to active server doc
   useEffect(() => {
     if (!authReady || !uid || !activeServerId) {
@@ -565,6 +654,45 @@ function MajlisApp() {
     muted,
     deafened,
   });
+
+  // Track real call duration for the "تكلم مع صديقك لمدة 5 دقائق" quest
+  const rewardsRef = useRef(rewards);
+  useEffect(() => {
+    rewardsRef.current = rewards;
+  }, [rewards]);
+
+  const inCallWithFriend = Boolean(
+    activeDmCall || (connectedVoice && connectedVoiceParticipants.length >= 2)
+  );
+
+  useEffect(() => {
+    if (!uid || !inCallWithFriend) return;
+    let tickCount = 0;
+    const interval = window.setInterval(() => {
+      tickCount += 1;
+      setRewards((prev) => {
+        if (prev.uid !== uid) return prev;
+        const next = { ...prev, callSeconds: prev.callSeconds + 5 };
+        if (tickCount % 3 === 0) {
+          saveUserRewards(next).catch(() => {});
+        }
+        return next;
+      });
+    }, 5000);
+    return () => {
+      window.clearInterval(interval);
+      if (rewardsRef.current.uid === uid) {
+        saveUserRewards(rewardsRef.current).catch(() => {});
+      }
+    };
+  }, [uid, inCallWithFriend]);
+
+  // Clamp quality down to 720p if Nitro expires while sharing
+  useEffect(() => {
+    if (!nitroStatus.active && screenShare.quality.resolution === '1080p') {
+      screenShare.applyQuality({ ...screenShare.quality, resolution: '720p' });
+    }
+  }, [nitroStatus.active, screenShare.quality.resolution]);
 
   useEffect(() => {
     if (
@@ -981,7 +1109,83 @@ function MajlisApp() {
       channelName: invite.channelName,
       inviteCode: invite.inviteCode,
     });
+    const nextRewards = { ...rewardsRef.current, invitesSent: rewardsRef.current.invitesSent + 1 };
+    setRewards(nextRewards);
+    saveUserRewards(nextRewards).catch(() => {});
     showToast(`تم إرسال دعوة المكالمة إلى ${target.displayName}`);
+  };
+
+  const incrementMessagesQuest = () => {
+    if (!uid) return;
+    const next = { ...rewardsRef.current, messagesSent: rewardsRef.current.messagesSent + 1 };
+    setRewards(next);
+    saveUserRewards(next).catch(() => {});
+  };
+
+  const handleBuyShopItem = async (itemId: string) => {
+    if (!uid) return;
+    const item = SHOP_ITEMS.find((i) => i.id === itemId);
+    if (!item) return;
+    if (rewards.ownedItems.includes(itemId)) return;
+    if (rewards.coins < item.price) {
+      showToast('رصيدك من الكوينز غير كافٍ — أنجز المهام لتحصل على المزيد!');
+      return;
+    }
+    const next: UserRewardsDoc = {
+      ...rewards,
+      coins: rewards.coins - item.price,
+      ownedItems: [...rewards.ownedItems, itemId],
+    };
+    setRewards(next);
+    await saveUserRewards(next);
+    showToast(`تم شراء «${item.name}» بنجاح!`);
+  };
+
+  const handleEquipShopItem = async (itemId: string, category: ShopCategory) => {
+    if (!uid) return;
+    const next: UserRewardsDoc = {
+      ...rewards,
+      equippedTheme: category === 'theme' ? itemId : rewards.equippedTheme,
+      equippedBadge: category === 'badge' ? itemId : rewards.equippedBadge,
+    };
+    setRewards(next);
+    await saveUserRewards(next);
+    showToast('تم التفعيل بنجاح!');
+  };
+
+  const handleClaimQuest = async (questId: string) => {
+    if (!uid) return;
+    const quest = QUEST_DEFINITIONS.find((q) => q.id === questId);
+    if (!quest || rewards.claimedQuests.includes(questId)) return;
+    const tempNitroUntilMs =
+      quest.rewardNitroMinutes > 0
+        ? Math.max(rewards.tempNitroUntilMs, Date.now() + QUEST_NITRO_DURATION_MS)
+        : rewards.tempNitroUntilMs;
+    const next: UserRewardsDoc = {
+      ...rewards,
+      coins: rewards.coins + quest.rewardCoins,
+      claimedQuests: [...rewards.claimedQuests, questId],
+      tempNitroUntilMs,
+    };
+    setRewards(next);
+    await saveUserRewards(next);
+    showToast(
+      quest.rewardNitroMinutes > 0
+        ? `مبروك! حصلت على +${quest.rewardCoins} كوينز ونيترو 1080p لمدة 10 دقائق!`
+        : `مبروك! حصلت على +${quest.rewardCoins} كوينز للمتجر!`
+    );
+  };
+
+  const handleGrantNitro = async (targetUid: string, active: boolean, durationMs: number) => {
+    if (!isSiteOwner) return;
+    const expiresAtMs = active && durationMs > 0 ? Date.now() + durationMs : 0;
+    await grantUserNitro({
+      targetUid,
+      active,
+      expiresAtMs,
+      grantedBy: auth.currentUser?.email || SITE_OWNER_EMAIL,
+    });
+    showToast(active ? 'تم تفعيل النيترو (1080p) لهذا الحساب.' : 'تم إيقاف النيترو لهذا الحساب.');
   };
 
   const handleJoinCallInvite = async (invite: {
@@ -1300,13 +1504,22 @@ function MajlisApp() {
             onSendMessage={async (content) => {
               if (!activeDmThreadId) return;
               await sendDmMessage(profile, activeDmThreadId, content);
+              incrementMessagesQuest();
             }}
             onSendAttachment={async (content, attachment) => {
               if (!activeDmThreadId) return;
               await sendDmMessageWithAttachment(profile, activeDmThreadId, content, attachment);
+              incrementMessagesQuest();
             }}
             onCallFriend={handleCallFriend}
             onJoinCallInvite={handleJoinCallInvite}
+            ownedItems={rewards.ownedItems}
+            themeClass={equippedThemeClass}
+            onOpenShop={() => {
+              setActiveDmThreadId(null);
+              setHomeSection('shop');
+              setActiveView('dm');
+            }}
           />
         ) : (
           <FriendsHome
@@ -1316,11 +1529,20 @@ function MajlisApp() {
             voiceParticipantsByChannel={voiceParticipantsByChannel}
             channels={channels}
             hasJoinedServers={joinedServers.length > 0}
+            rewards={rewards}
+            nitroStatus={nitroStatus}
+            isSiteOwner={isSiteOwner}
+            allNitroGrants={allNitroGrants}
             onSelectThread={setActiveDmThreadId}
             onLookupByUsername={findUserByUsername}
             onStartDm={handleStartDm}
             onOpenCreateServer={() => setModal({ type: 'createServer' })}
             onOpenProfileSettings={() => setModal({ type: 'profileSettings' })}
+            onBuyShopItem={handleBuyShopItem}
+            onEquipShopItem={handleEquipShopItem}
+            onClaimQuest={handleClaimQuest}
+            onGrantNitro={handleGrantNitro}
+            onOpenShop={() => setHomeSection('shop')}
           />
         )
       ) : !joinedLoaded ? (
@@ -1411,6 +1633,7 @@ function MajlisApp() {
               inviteCode: activeServer?.inviteCode,
             })
           }
+          hasNitro={nitroStatus.active}
           onJoin={() => handleJoinVoice(activeServerId, activeChannel.id)}
           onLeave={handleLeaveVoice}
           onToggleMute={handleToggleMute}
@@ -1445,8 +1668,16 @@ function MajlisApp() {
           showMemberList={showMemberList}
           onToggleMemberList={() => setShowMemberList((v) => !v)}
           loading={messagesLoading}
+          ownedItems={rewards.ownedItems}
+          themeClass={equippedThemeClass}
+          onOpenShop={() => {
+            setActiveDmThreadId(null);
+            setHomeSection('shop');
+            setActiveView('dm');
+          }}
           onSendMessage={async (content, replyTo) => {
             await sendChannelMessage(profile, activeServerId, activeChannel.id, content, replyTo);
+            incrementMessagesQuest();
           }}
           onEditMessage={async (msgId, content) => {
             await editChannelMessage(activeServerId, activeChannel.id, msgId, content);

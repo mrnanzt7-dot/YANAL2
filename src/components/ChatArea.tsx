@@ -23,7 +23,10 @@ import {
   REACTION_KEYS,
   ReactionKey,
 } from '../types/chat';
+import { containsExternalEmoji, stripExternalEmojis } from '../lib/shopCatalog';
 import { Avatar } from './Avatar';
+import { MessageContent } from './MessageContent';
+import { ShopEmojiPicker } from './ShopEmojiPicker';
 
 interface ChatAreaProps {
   channel: ChannelDoc;
@@ -38,6 +41,9 @@ interface ChatAreaProps {
   onTogglePin: (messageId: string, nextPinned: boolean) => Promise<void>;
   onToggleReaction: (messageId: string, key: ReactionKey, currentlyReacted: boolean) => Promise<void>;
   loading: boolean;
+  ownedItems?: string[];
+  themeClass?: string;
+  onOpenShop?: () => void;
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
@@ -53,6 +59,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onTogglePin,
   onToggleReaction,
   loading,
+  ownedItems = ['emoji_hi'],
+  themeClass = 'bg-[#1a1a1e]',
+  onOpenShop,
 }) => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -60,6 +69,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [pickerForId, setPickerForId] = useState<string | null>(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [emojiWarning, setEmojiWarning] = useState<string | null>(null);
   const [showPins, setShowPins] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,6 +108,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (e) e.preventDefault();
     const text = draft.trim();
     if (!text || sending) return;
+    if (containsExternalEmoji(text)) {
+      setEmojiWarning('مسموح فقط بإيموجيات موقع مجلس الخاصة! الإيموجيات الخارجية من لوحة المفاتيح غير مسموح بها.');
+      return;
+    }
+    setEmojiWarning(null);
     setSending(true);
     try {
       await onSendMessage(
@@ -119,15 +135,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const handleSaveEdit = async (messageId: string) => {
     const text = editDraft.trim();
     if (!text) return;
+    if (containsExternalEmoji(text)) {
+      setEmojiWarning('مسموح فقط بإيموجيات موقع مجلس الخاصة!');
+      return;
+    }
     await onEditMessage(messageId, text);
     setEditingId(null);
     setEditDraft('');
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-[#1a1a1e]">
+    <div className={`flex min-w-0 flex-1 flex-col ${themeClass}`}>
       {/* Channel Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#1a1a1e]/90 px-5 backdrop-blur-sm">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#1a1a1e]/80 px-5 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5865f2]/15 text-[#a5b4fc]">
             <Hash className="h-4 w-4" />
@@ -466,12 +486,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <p className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-[#e2e8f0]">
-                          {msg.content}
+                        <div className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-[#e2e8f0]">
+                          <MessageContent text={msg.content} className="inline" />
                           {msg.edited && (
                             <span className="mr-1.5 text-[10px] text-[#64748b]">(معدّلة)</span>
                           )}
-                        </p>
+                        </div>
                       )}
 
                       {/* Reactions Row */}
@@ -509,7 +529,25 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </div>
 
       {/* Composer */}
-      <div className="shrink-0 px-5 pt-1 pb-5">
+      <div className="relative shrink-0 px-5 pt-1 pb-5">
+        {emojiWarning && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[#da373c]/30 bg-[#da373c]/15 px-3 py-2 text-xs text-red-200">
+            <span>{emojiWarning}</span>
+            <button type="button" onClick={() => setEmojiWarning(null)} className="hover:text-white">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {showEmojiPicker && (
+          <ShopEmojiPicker
+            ownedItems={ownedItems}
+            onClose={() => setShowEmojiPicker(false)}
+            onOpenShop={onOpenShop}
+            onPick={(token) => setDraft((prev) => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}${token} `)}
+          />
+        )}
+
         {replyTo && (
           <div className="flex items-center justify-between gap-2 rounded-t-2xl border border-b-0 border-white/[0.08] bg-[#121214] px-4 py-2 text-xs text-[#8b96ad]">
             <div className="flex min-w-0 items-center gap-1.5">
@@ -529,13 +567,31 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
         <form
           onSubmit={handleSubmit}
-          className={`flex items-end gap-2 border border-white/[0.08] bg-[#222226] px-4 py-2 transition-colors focus-within:border-[#5865f2]/50 ${
+          className={`flex items-end gap-2 border border-white/[0.08] bg-[#222226] px-3 py-2 transition-colors focus-within:border-[#5865f2]/50 ${
             replyTo ? 'rounded-b-2xl' : 'rounded-2xl'
           }`}
         >
+          <button
+            type="button"
+            onClick={() => setShowEmojiPicker((v) => !v)}
+            title="إيموجيات مجلس الخاصة"
+            aria-label="إيموجيات مجلس الخاصة"
+            className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#949ba4] transition-colors hover:bg-white/[0.08] hover:text-white"
+          >
+            <SmilePlus className="h-4.5 w-4.5" />
+          </button>
           <textarea
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (containsExternalEmoji(val)) {
+                setEmojiWarning('مسموح فقط بإيموجيات موقع مجلس الخاصة! الإيموجيات الخارجية ممنوعة.');
+                setDraft(stripExternalEmojis(val));
+                return;
+              }
+              setEmojiWarning(null);
+              setDraft(val);
+            }}
             maxLength={LIMITS.messageContentMax}
             rows={1}
             placeholder={`مراسلة #${channel.name}`}
