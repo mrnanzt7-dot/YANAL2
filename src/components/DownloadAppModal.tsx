@@ -16,7 +16,7 @@ interface DownloadAppModalProps {
 const WINDOWS_EXE_URL =
   'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis.Setup.1.0.0.exe';
 const ANDROID_APK_URL =
-  'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis-unsigned.apk';
+  'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis.apk';
 
 export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -95,7 +95,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             <div className="min-w-0">
               <div className="text-sm font-bold text-white">تطبيق أندرويد (APK)</div>
               <div dir="ltr" className="text-right text-[11px] text-[#8b95ad]">
-                Majlis-unsigned.apk · v1.0.0
+                Majlis.apk · v1.0.0
               </div>
             </div>
           </div>
