@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search, UserPlus } from 'lucide-react';
 import { DmThreadDoc, formatShortTime, UserPublicProfile } from '../types/chat';
 import { Avatar } from './Avatar';
+import { PWAInstallButton } from './PWAInstallButton';
 import { UserControlBar } from './UserControlBar';
 
 interface DmSidebarProps {
@@ -112,6 +113,10 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
             );
           })
         )}
+      </div>
+
+      <div className="shrink-0 px-2.5 pb-2.5">
+        <PWAInstallButton variant="card" />
       </div>
 
       <UserControlBar

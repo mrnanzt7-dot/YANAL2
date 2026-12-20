@@ -526,8 +526,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         </div>
 
         {/* Android / Mobile App Install Trigger */}
-        <div className="mt-4 flex justify-center">
-          <PWAInstallButton variant="subtle" />
+        <div className="mt-5">
+          <PWAInstallButton variant="card" />
         </div>
       </div>
     </div>

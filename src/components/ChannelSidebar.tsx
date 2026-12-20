@@ -22,6 +22,7 @@ import {
   VoiceParticipantDoc,
 } from '../types/chat';
 import { Avatar } from './Avatar';
+import { PWAInstallButton } from './PWAInstallButton';
 import { UserControlBar } from './UserControlBar';
 
 interface ChannelSidebarProps {
@@ -399,6 +400,10 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
           </div>
         </div>
       )}
+
+      <div className="shrink-0 px-2.5 pb-2.5">
+        <PWAInstallButton variant="card" />
+      </div>
 
       {/* User Control Bar */}
       <UserControlBar

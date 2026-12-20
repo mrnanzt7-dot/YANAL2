@@ -2,7 +2,6 @@ import React from 'react';
 import { KeyRound, MessageCircle, Plus, UserPlus } from 'lucide-react';
 import { JoinedServerRef } from '../types/chat';
 import { Avatar } from './Avatar';
-import { PWAInstallButton } from './PWAInstallButton';
 
 interface ServerRailProps {
   servers: JoinedServerRef[];
@@ -116,8 +115,6 @@ export const ServerRail: React.FC<ServerRailProps> = ({
       >
         <KeyRound className="h-[18px] w-[18px]" />
       </button>
-
-      <PWAInstallButton variant="icon" />
     </nav>
   );
 };
