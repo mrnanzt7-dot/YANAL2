@@ -64,9 +64,9 @@ export const UpdatePrompt: React.FC = () => {
       dir="rtl"
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-[80] flex max-w-sm items-center gap-3 rounded-2xl border border-[#6366f1]/40 bg-[#131722]/95 p-3.5 text-right shadow-2xl shadow-black/50 backdrop-blur-md"
+      className="fixed bottom-4 left-4 z-[80] flex max-w-sm items-center gap-3 rounded-2xl border border-[#5865f2]/40 bg-[#1a1a1e]/95 p-3.5 text-right shadow-2xl shadow-black/50 backdrop-blur-md"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6366f1]/20 text-[#a5b4fc]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5865f2]/20 text-[#a5b4fc]">
         <Sparkles className="h-5 w-5" />
       </span>
       <div className="min-w-0 flex-1">
@@ -79,7 +79,7 @@ export const UpdatePrompt: React.FC = () => {
             type="button"
             disabled={updating}
             onClick={handleUpdate}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366f1] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#4f46e5] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#5865f2] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:opacity-60"
           >
             <RefreshCw className={`h-3 w-3 ${updating ? 'animate-spin' : ''}`} />
             <span>{updating ? 'جاري التحديث...' : 'تحديث الآن'}</span>

@@ -29,7 +29,7 @@ const ModalShell: React.FC<ModalShellProps> = ({ title, subtitle, onClose, child
       aria-modal="true"
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#131722] p-6 text-[#e2e8f0] shadow-2xl"
+      className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#1a1a1e] p-6 text-[#e2e8f0] shadow-2xl"
     >
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
@@ -96,7 +96,7 @@ export const CreateServerModal: React.FC<CreateServerModalProps> = ({ onClose, o
                 onClick={() => setIconURL(preset.url)}
                 className={`overflow-hidden rounded-xl border-2 transition-all ${
                   iconURL === preset.url
-                    ? 'border-[#6366f1] scale-105'
+                    ? 'border-[#5865f2] scale-105'
                     : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
                 title={preset.label}
@@ -116,7 +116,7 @@ export const CreateServerModal: React.FC<CreateServerModalProps> = ({ onClose, o
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="مثال: مجتمع المطورين"
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -128,11 +128,11 @@ export const CreateServerModal: React.FC<CreateServerModalProps> = ({ onClose, o
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="ما هدف هذا المجتمع؟"
-            className="w-full resize-none rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full resize-none rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/[0.06] bg-[#0f1219] px-3 py-2.5">
+        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/[0.06] bg-[#121214] px-3 py-2.5">
           <div>
             <div className="text-xs font-semibold text-white">سيرفر عام</div>
             <div className="text-[11px] text-[#6c7589]">
@@ -143,7 +143,7 @@ export const CreateServerModal: React.FC<CreateServerModalProps> = ({ onClose, o
             type="checkbox"
             checked={isPublic}
             onChange={(e) => setIsPublic(e.target.checked)}
-            className="h-4 w-4 accent-[#6366f1]"
+            className="h-4 w-4 accent-[#5865f2]"
           />
         </label>
 
@@ -158,7 +158,7 @@ export const CreateServerModal: React.FC<CreateServerModalProps> = ({ onClose, o
           <button
             type="submit"
             disabled={!name.trim() || submitting}
-            className="rounded-lg bg-[#6366f1] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5457e6] disabled:opacity-50"
+            className="rounded-lg bg-[#5865f2] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:opacity-50"
           >
             {submitting ? 'جاري الإنشاء...' : 'إنشاء السيرفر'}
           </button>
@@ -219,7 +219,7 @@ export const DiscoverServersModal: React.FC<DiscoverServersModalProps> = ({
             return (
               <div
                 key={srv.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0f1219] p-3"
+                className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#121214] p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar src={srv.iconURL} name={srv.name} size="md" square />
@@ -244,7 +244,7 @@ export const DiscoverServersModal: React.FC<DiscoverServersModalProps> = ({
                   className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
                     joined
                       ? 'bg-white/[0.06] text-[#8f98ab]'
-                      : 'bg-[#6366f1] text-white hover:bg-[#5457e6]'
+                      : 'bg-[#5865f2] text-white hover:bg-[#4752c4]'
                   }`}
                 >
                   {joined ? 'منضم' : joiningId === srv.id ? 'جاري...' : 'انضمام'}
@@ -304,7 +304,7 @@ export const JoinInviteModal: React.FC<JoinInviteModalProps> = ({ onClose, onJoi
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="مثال: AB34XY9"
           maxLength={LIMITS.inviteCodeMax}
-          className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2.5 text-center font-mono text-base tracking-widest text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+          className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2.5 text-center font-mono text-base tracking-widest text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
         />
         {error && <p className="text-xs text-red-400">{error}</p>}
         <div className="flex items-center justify-end gap-2">
@@ -318,7 +318,7 @@ export const JoinInviteModal: React.FC<JoinInviteModalProps> = ({ onClose, onJoi
           <button
             type="submit"
             disabled={!code.trim() || submitting}
-            className="rounded-lg bg-[#6366f1] px-5 py-2 text-xs font-semibold text-white hover:bg-[#5457e6] disabled:opacity-50"
+            className="rounded-lg bg-[#5865f2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4752c4] disabled:opacity-50"
           >
             {submitting ? 'جاري الانضمام...' : 'انضمام'}
           </button>
@@ -358,7 +358,7 @@ export const InviteFriendsModal: React.FC<InviteFriendsModalProps> = ({
       subtitle="شارك هذا الرمز مع أصدقائك لينضموا عبر زر الانضمام برمز دعوة."
       onClose={onClose}
     >
-      <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#0c0f16] p-2">
+      <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#222226] p-2">
         <span
           dir="ltr"
           className="flex-1 text-center font-mono text-lg font-medium tracking-widest text-white"
@@ -367,7 +367,7 @@ export const InviteFriendsModal: React.FC<InviteFriendsModalProps> = ({
         </span>
         <button
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#6366f1] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5457e6] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#5865f2] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4] whitespace-nowrap shrink-0"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           <span>{copied ? 'تم النسخ' : 'نسخ'}</span>
@@ -445,8 +445,8 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             }}
             className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-medium transition-colors ${
               type === 'text'
-                ? 'border-[#6366f1] bg-[#6366f1]/15 text-white'
-                : 'border-white/[0.08] bg-[#0f1219] text-[#9aa3b5] hover:text-white'
+                ? 'border-[#5865f2] bg-[#5865f2]/15 text-white'
+                : 'border-white/[0.08] bg-[#121214] text-[#9aa3b5] hover:text-white'
             }`}
           >
             <Hash className="h-4 w-4" />
@@ -460,8 +460,8 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             }}
             className={`flex items-center justify-center gap-2 rounded-lg border py-2.5 text-xs font-medium transition-colors ${
               type === 'voice'
-                ? 'border-[#6366f1] bg-[#6366f1]/15 text-white'
-                : 'border-white/[0.08] bg-[#0f1219] text-[#9aa3b5] hover:text-white'
+                ? 'border-[#5865f2] bg-[#5865f2]/15 text-white'
+                : 'border-white/[0.08] bg-[#121214] text-[#9aa3b5] hover:text-white'
             }`}
           >
             <Volume2 className="h-4 w-4" />
@@ -478,7 +478,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={type === 'voice' ? 'مثال: سوالف-المساء' : 'مثال: أخبار-التقنية'}
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -489,7 +489,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             maxLength={LIMITS.channelCategoryMax}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -501,7 +501,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             placeholder="موضوع مختصر يظهر أعلى المحادثة"
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -516,7 +516,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({
           <button
             type="submit"
             disabled={!name.trim() || submitting}
-            className="rounded-lg bg-[#6366f1] px-5 py-2 text-xs font-semibold text-white hover:bg-[#5457e6] disabled:opacity-50"
+            className="rounded-lg bg-[#5865f2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4752c4] disabled:opacity-50"
           >
             {submitting ? 'جاري الإنشاء...' : 'إنشاء القناة'}
           </button>
@@ -574,7 +574,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
                 onClick={() => setIconURL(preset.url)}
                 className={`overflow-hidden rounded-xl border-2 transition-all ${
                   iconURL === preset.url
-                    ? 'border-[#6366f1]'
+                    ? 'border-[#5865f2]'
                     : 'border-transparent opacity-70 hover:opacity-100'
                 }`}
               >
@@ -592,7 +592,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
             maxLength={LIMITS.serverNameMax}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -603,17 +603,17 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
             maxLength={LIMITS.serverDescMax}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full resize-none rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white outline-none focus:border-[#6366f1]"
+            className="w-full resize-none rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white outline-none focus:border-[#5865f2]"
           />
         </div>
 
-        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/[0.06] bg-[#0f1219] px-3 py-2.5">
+        <label className="flex cursor-pointer items-center justify-between rounded-lg border border-white/[0.06] bg-[#121214] px-3 py-2.5">
           <span className="text-xs font-medium text-white">سيرفر عام قابل للاستكشاف</span>
           <input
             type="checkbox"
             checked={isPublic}
             onChange={(e) => setIsPublic(e.target.checked)}
-            className="h-4 w-4 accent-[#6366f1]"
+            className="h-4 w-4 accent-[#5865f2]"
           />
         </label>
 
@@ -628,7 +628,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({
           <button
             type="submit"
             disabled={!name.trim() || submitting}
-            className="rounded-lg bg-[#6366f1] px-5 py-2 text-xs font-semibold text-white hover:bg-[#5457e6] disabled:opacity-50"
+            className="rounded-lg bg-[#5865f2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4752c4] disabled:opacity-50"
           >
             {submitting ? 'جاري الحفظ...' : 'حفظ التغييرات'}
           </button>
@@ -656,7 +656,7 @@ interface ProfileSettingsModalProps {
 const STATUS_OPTIONS: UserStatus[] = ['online', 'idle', 'dnd', 'offline'];
 
 const STATUS_COLOR_DOT: Record<UserStatus, string> = {
-  online: 'bg-[#10b981]',
+  online: 'bg-[#23a55a]',
   idle: 'bg-amber-400',
   dnd: 'bg-red-500',
   offline: 'bg-[#64748b]',
@@ -696,7 +696,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
   return (
     <ModalShell title="إعدادات الحساب والحالة" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#0f1219] p-3">
+        <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-[#121214] p-3">
           <Avatar
             src={profile.photoURL}
             name={displayName || profile.displayName}
@@ -718,8 +718,8 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
               onClick={() => setStatus(st)}
               className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
                 status === st
-                  ? 'border-[#6366f1] bg-[#6366f1]/15 text-white'
-                  : 'border-white/[0.07] bg-[#0f1219] text-[#9aa3b5] hover:text-white'
+                  ? 'border-[#5865f2] bg-[#5865f2]/15 text-white'
+                  : 'border-white/[0.07] bg-[#121214] text-[#9aa3b5] hover:text-white'
               }`}
             >
               <span className={`h-2.5 w-2.5 rounded-full ${STATUS_COLOR_DOT[st]}`} />
@@ -736,7 +736,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             maxLength={LIMITS.displayNameMax}
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -748,7 +748,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             maxLength={LIMITS.usernameMax}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-left font-mono text-sm text-white outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-left font-mono text-sm text-white outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -760,7 +760,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             value={customStatus}
             onChange={(e) => setCustomStatus(e.target.value)}
             placeholder="مثال: أعمل على مشروع جديد..."
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] px-3 py-2 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
 
@@ -812,7 +812,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({
             <button
               type="submit"
               disabled={!displayName.trim() || submitting}
-              className="rounded-lg bg-[#6366f1] px-5 py-2 text-xs font-semibold text-white hover:bg-[#5457e6] disabled:opacity-50"
+              className="rounded-lg bg-[#5865f2] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4752c4] disabled:opacity-50"
             >
               {submitting ? 'جاري الحفظ...' : 'حفظ'}
             </button>
@@ -902,20 +902,20 @@ export const FindUserModal: React.FC<FindUserModalProps> = ({
               setResult(null);
             }}
             placeholder="مثال: علي أو ahmed..."
-            className="w-full rounded-lg border border-white/[0.08] bg-[#0c0f16] py-2 pr-9 pl-3 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#6366f1]"
+            className="w-full rounded-lg border border-white/[0.08] bg-[#222226] py-2 pr-9 pl-3 text-sm text-white placeholder-[#6c7589] outline-none focus:border-[#5865f2]"
           />
         </div>
         <button
           type="submit"
           disabled={!queryText.trim() || searching}
-          className="shrink-0 rounded-lg bg-[#6366f1] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5457e6] disabled:opacity-50 whitespace-nowrap"
+          className="shrink-0 rounded-lg bg-[#5865f2] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:opacity-50 whitespace-nowrap"
         >
           {searching ? 'جاري...' : 'بحث'}
         </button>
       </form>
 
       {result && (
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#6366f1]/40 bg-[#6366f1]/10 p-3">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[#5865f2]/40 bg-[#5865f2]/10 p-3">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar src={result.photoURL} name={result.displayName} size="md" />
             <div className="min-w-0">
@@ -928,7 +928,7 @@ export const FindUserModal: React.FC<FindUserModalProps> = ({
               await onStartDm(result);
               onClose();
             }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#6366f1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#5457e6] whitespace-nowrap"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#5865f2] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             <span>مراسلة</span>
@@ -937,7 +937,7 @@ export const FindUserModal: React.FC<FindUserModalProps> = ({
       )}
 
       {notFound && (
-        <p className="mt-3 rounded-lg border border-white/[0.06] bg-[#0f1219] px-3 py-2 text-xs text-[#9aa3b5]">
+        <p className="mt-3 rounded-lg border border-white/[0.06] bg-[#121214] px-3 py-2 text-xs text-[#9aa3b5]">
           لم يتم العثور على حساب بهذا الاسم. تأكد من كتابة اسم المستخدم بدقة (وأن الحساب سجّل الدخول بعد التحديث الأخير).
         </p>
       )}
@@ -951,7 +951,7 @@ export const FindUserModal: React.FC<FindUserModalProps> = ({
             {matchingMembers.map((m) => (
               <div
                 key={m.uid}
-                className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0f1219] p-2"
+                className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#121214] p-2"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Avatar src={m.photoURL} name={m.displayName} size="sm" status={m.status} ringColor="border-[#11141c]" />
@@ -965,7 +965,7 @@ export const FindUserModal: React.FC<FindUserModalProps> = ({
                     await onStartDm(m);
                     onClose();
                   }}
-                  className="shrink-0 rounded-md bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#6366f1]"
+                  className="shrink-0 rounded-md bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#5865f2]"
                 >
                   مراسلة
                 </button>

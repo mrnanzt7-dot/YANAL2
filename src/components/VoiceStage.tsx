@@ -376,11 +376,11 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   const isStageActive = showingLocal || showingRemote;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-[#07090d]">
+    <div className="flex min-w-0 flex-1 flex-col bg-[#111114]">
       {/* Voice Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0f1219]/90 px-5 backdrop-blur-sm">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#121214]/90 px-5 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#10b981]/15 text-[#10b981]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#23a55a]/15 text-[#23a55a]">
             <Volume2 className="h-4 w-4" />
           </span>
           <h1 className="truncate font-display text-[15px] font-bold text-[#f1f5f9] whitespace-nowrap shrink-0">
@@ -416,12 +416,12 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
       </header>
 
       {/* Main Stage */}
-      <div className="custom-scroll flex flex-1 flex-col items-center justify-center overflow-y-auto bg-[#07090d] p-4">
+      <div className="custom-scroll flex flex-1 flex-col items-center justify-center overflow-y-auto bg-[#111114] p-4">
         {isStageActive ? (
           <div className="flex h-full w-full max-w-6xl flex-col items-center justify-center gap-3">
             {/* Incoming Remote Control Approval Banner (Broadcaster side) */}
             {showingLocal && rcState === 'pending-incoming' && (
-              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#181d2b] px-4 py-2.5 ring-1 ring-amber-400/50">
+              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#202024] px-4 py-2.5 ring-1 ring-amber-400/50">
                 <div className="flex min-w-0 items-center gap-2.5 text-xs text-[#f1f5f9]">
                   <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
                   <span className="truncate font-semibold">
@@ -431,7 +431,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     onClick={onApproveControl}
-                    className="rounded-lg bg-[#10b981] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0ea271] whitespace-nowrap"
+                    className="rounded-lg bg-[#23a55a] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0ea271] whitespace-nowrap"
                   >
                     سماح
                   </button>
@@ -447,7 +447,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
 
             {/* Received Text / Clipboard Banner (Broadcaster side) */}
             {showingLocal && rcReceivedText && (
-              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#181d2b] px-4 py-2.5 ring-1 ring-[#6366f1]/40">
+              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#202024] px-4 py-2.5 ring-1 ring-[#5865f2]/40">
                 <div className="min-w-0 flex-1">
                   <div className="text-[10px] font-semibold text-[#a5b4fc]">
                     نص مُرسَل من المتحكّم عن بُعد
@@ -457,7 +457,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     onClick={handleCopyReceived}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#6366f1] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#5457e6]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#5865f2] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#4752c4]"
                   >
                     {copiedText ? <Check className="h-3 w-3" /> : <ClipboardCopy className="h-3 w-3" />}
                     <span>{copiedText ? 'تم النسخ' : 'نسخ'}</span>
@@ -478,7 +478,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
               ref={stageContainerRef}
               className={`group relative flex w-full flex-1 min-h-[260px] max-h-[calc(100vh-250px)] items-center justify-center overflow-hidden rounded-2xl bg-[#05070a] ring-1 ${
                 isControllerActive || isHostControlled
-                  ? 'ring-[#10b981]/70'
+                  ? 'ring-[#23a55a]/70'
                   : 'ring-white/[0.08]'
               }`}
             >
@@ -494,7 +494,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 />
               ) : (
                 <div className="flex flex-col items-center gap-3 text-center text-[#94a3b8]">
-                  <MonitorUp className="h-10 w-10 text-[#6366f1]" />
+                  <MonitorUp className="h-10 w-10 text-[#5865f2]" />
                   <p className="text-sm font-medium text-[#f1f5f9]">
                     {streamStatus === 'failed'
                       ? 'تعذّر الاتصال بالبث المباشر'
@@ -503,7 +503,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                   {streamStatus === 'failed' && watchingUid && (
                     <button
                       onClick={() => onWatchStream(watchingUid)}
-                      className="rounded-lg bg-[#6366f1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#5457e6]"
+                      className="rounded-lg bg-[#5865f2] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#4752c4]"
                     >
                       إعادة المحاولة
                     </button>
@@ -561,8 +561,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                         r.button === 'right'
                           ? 'h-9 w-9 border-amber-400'
                           : r.button === 'dbl'
-                            ? 'h-12 w-12 border-[#6366f1]'
-                            : 'h-9 w-9 border-[#10b981]'
+                            ? 'h-12 w-12 border-[#5865f2]'
+                            : 'h-9 w-9 border-[#23a55a]'
                       }`}
                     />
                   ))}
@@ -576,8 +576,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       }}
                       className="pointer-events-none absolute z-20 flex items-start gap-1"
                     >
-                      <MousePointer2 className="h-5 w-5 -translate-x-0.5 -translate-y-0.5 fill-[#10b981] text-white drop-shadow-md" />
-                      <span className="mt-3 rounded-md bg-[#10b981] px-1.5 py-0.5 text-[10px] font-bold text-white shadow whitespace-nowrap">
+                      <MousePointer2 className="h-5 w-5 -translate-x-0.5 -translate-y-0.5 fill-[#23a55a] text-white drop-shadow-md" />
+                      <span className="mt-3 rounded-md bg-[#23a55a] px-1.5 py-0.5 text-[10px] font-bold text-white shadow whitespace-nowrap">
                         {rcRemotePointer.name || rcPeerName || 'متحكّم'}
                       </span>
                     </div>
@@ -587,7 +587,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
 
               {/* Top Overlay: Live tag & Sharer name & RC Status */}
               <div className="pointer-events-none absolute top-3 right-3 left-3 z-20 flex items-center justify-between gap-2">
-                <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-lg bg-[#0b0e14]/80 px-2.5 py-1 backdrop-blur-xs">
+                <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-lg bg-[#1f1f23]/80 px-2.5 py-1 backdrop-blur-xs">
                   <span className="inline-flex items-center gap-1 rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
                     مباشر
                   </span>
@@ -602,7 +602,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                     </span>
                   )}
                   {(isHostControlled || isControllerActive) && (
-                    <span className="inline-flex items-center gap-1 rounded bg-[#10b981] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded bg-[#23a55a] px-1.5 py-0.5 text-[10px] font-bold text-white">
                       <MousePointer2 className="h-2.5 w-2.5" />
                       <span>{isHostControlled ? `${rcPeerName} يتحكم` : 'التحكم مفعّل'}</span>
                     </span>
@@ -679,7 +679,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                           onClick={() => onRequestControl(currentUserName)}
                           disabled={!rcDataReady}
                           title={rcDataReady ? 'طلب التحكم عن بُعد (AnyDesk)' : 'بانتظار جاهزية الاتصال'}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#6366f1] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#5457e6] disabled:opacity-50 whitespace-nowrap"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#5865f2] px-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:opacity-50 whitespace-nowrap"
                         >
                           <MousePointer2 className="h-3.5 w-3.5" />
                           <span>طلب التحكم</span>
@@ -688,19 +688,19 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       {rcState === 'pending-outgoing' && (
                         <button
                           onClick={onRevokeControl}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 text-xs font-bold text-[#090b10] whitespace-nowrap"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-amber-400/90 px-2.5 text-xs font-bold text-[#121214] whitespace-nowrap"
                         >
                           <span>بانتظار الموافقة... (إلغاء)</span>
                         </button>
                       )}
                       {rcState === 'active' && (
-                        <div className="flex items-center gap-1 rounded-lg bg-[#0b0e14]/80 p-0.5 backdrop-blur-xs">
+                        <div className="flex items-center gap-1 rounded-lg bg-[#1f1f23]/80 p-0.5 backdrop-blur-xs">
                           <button
                             onClick={() => setRcTool('pointer')}
                             title="مؤشر ونقر"
                             className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors ${
                               rcTool === 'pointer'
-                                ? 'bg-[#10b981] text-white'
+                                ? 'bg-[#23a55a] text-white'
                                 : 'text-[#94a3b8] hover:text-white'
                             }`}
                           >
@@ -792,7 +792,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       </button>
 
                       {showQualityMenu && (
-                        <div className="absolute bottom-10 left-0 z-30 w-52 rounded-xl border border-white/[0.08] bg-[#131722] p-3 shadow-2xl">
+                        <div className="absolute bottom-10 left-0 z-30 w-52 rounded-xl border border-white/[0.08] bg-[#1a1a1e] p-3 shadow-2xl">
                           <div className="mb-2 text-[11px] font-bold text-[#f1f5f9]">
                             إعدادات جودة البث
                           </div>
@@ -804,8 +804,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                                 onClick={() => onApplyQuality({ ...quality, resolution: res })}
                                 className={`rounded-lg py-1 font-mono text-[11px] font-semibold transition-colors ${
                                   quality.resolution === res
-                                    ? 'bg-[#6366f1] text-white'
-                                    : 'bg-[#181d2b] text-[#94a3b8] hover:text-white'
+                                    ? 'bg-[#5865f2] text-white'
+                                    : 'bg-[#202024] text-[#94a3b8] hover:text-white'
                                 }`}
                               >
                                 {res}
@@ -820,8 +820,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                                 onClick={() => onApplyQuality({ ...quality, fps })}
                                 className={`rounded-lg py-1 font-mono text-[11px] font-semibold transition-colors ${
                                   quality.fps === fps
-                                    ? 'bg-[#6366f1] text-white'
-                                    : 'bg-[#181d2b] text-[#94a3b8] hover:text-white'
+                                    ? 'bg-[#5865f2] text-white'
+                                    : 'bg-[#202024] text-[#94a3b8] hover:text-white'
                                 }`}
                               >
                                 {fps}
@@ -875,7 +875,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
 
             {/* Active Remote Control Toolbar (Clipboard / Keys / Sandbox note) */}
             {isControllerActive && (
-              <div className="flex w-full flex-col gap-2 rounded-2xl bg-[#0f1219] p-3.5 ring-1 ring-white/[0.06]">
+              <div className="flex w-full flex-col gap-2 rounded-2xl bg-[#121214] p-3.5 ring-1 ring-white/[0.06]">
                 <div className="flex flex-wrap items-center gap-2">
                   <form
                     onSubmit={(e) => {
@@ -884,7 +884,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       onSendRemoteText(remoteTextDraft);
                       setRemoteTextDraft('');
                     }}
-                    className="flex min-w-[200px] flex-1 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#090b10] px-3 py-1.5"
+                    className="flex min-w-[200px] flex-1 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#121214] px-3 py-1.5"
                   >
                     <input
                       type="text"
@@ -896,7 +896,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                     <button
                       type="submit"
                       disabled={!remoteTextDraft.trim()}
-                      className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#6366f1] text-white hover:bg-[#5457e6] disabled:opacity-40"
+                      className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#5865f2] text-white hover:bg-[#4752c4] disabled:opacity-40"
                       aria-label="إرسال النص"
                     >
                       <SendHorizontal className="h-3.5 w-3.5 rotate-180" />
@@ -907,8 +907,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                     onClick={() => setCaptureKeys((v) => !v)}
                     className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap ${
                       captureKeys
-                        ? 'bg-[#10b981] text-white'
-                        : 'bg-[#181d2b] text-[#94a3b8] hover:text-white'
+                        ? 'bg-[#23a55a] text-white'
+                        : 'bg-[#202024] text-[#94a3b8] hover:text-white'
                     }`}
                   >
                     <Keyboard className="h-3.5 w-3.5" />
@@ -920,7 +920,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       <button
                         key={k}
                         onClick={() => onSendKey(k)}
-                        className="rounded-lg bg-[#181d2b] px-2 py-1 font-mono text-[10px] font-semibold text-[#cbd5e1] hover:bg-[#22283c]"
+                        className="rounded-lg bg-[#202024] px-2 py-1 font-mono text-[10px] font-semibold text-[#cbd5e1] hover:bg-[#2a2a2f]"
                       >
                         {k}
                       </button>
@@ -942,8 +942,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 return (
                   <div
                     key={p.uid}
-                    className={`flex items-center gap-2.5 rounded-xl bg-[#0f1219] px-3 py-1.5 ring-1 transition-colors ${
-                      isSpeaking ? 'ring-[#10b981]' : 'ring-white/[0.06]'
+                    className={`flex items-center gap-2.5 rounded-xl bg-[#121214] px-3 py-1.5 ring-1 transition-colors ${
+                      isSpeaking ? 'ring-[#23a55a]' : 'ring-white/[0.06]'
                     }`}
                   >
                     <Avatar
@@ -951,7 +951,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       name={p.displayName}
                       size="sm"
                       className={
-                        isSpeaking ? 'ring-2 ring-[#10b981] ring-offset-2 ring-offset-[#0f1219]' : ''
+                        isSpeaking ? 'ring-2 ring-[#23a55a] ring-offset-2 ring-offset-[#121214]' : ''
                       }
                     />
                     <div className="min-w-0">
@@ -969,7 +969,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                         <div
                           className={`text-[10px] font-medium ${
                             voicePeerStates[p.uid] === 'connected'
-                              ? 'text-[#10b981]'
+                              ? 'text-[#23a55a]'
                               : voicePeerStates[p.uid] === 'failed'
                                 ? 'text-red-400'
                                 : 'text-amber-300'
@@ -986,7 +986,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                     {canWatchThis && watchingUid !== p.uid && (
                       <button
                         onClick={() => onWatchStream(p.uid)}
-                        className="rounded-lg bg-[#6366f1] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#5457e6] whitespace-nowrap"
+                        className="rounded-lg bg-[#5865f2] px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
                       >
                         مشاهدة
                       </button>
@@ -998,7 +998,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
           </div>
         ) : participants.length === 0 ? (
           <div className="max-w-md text-center">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#181d2b] text-[#a5b4fc] ring-1 ring-white/[0.08]">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#202024] text-[#a5b4fc] ring-1 ring-white/[0.08]">
               <Volume2 className="h-8 w-8" />
             </div>
             <h2 className="font-display text-2xl font-bold text-[#f1f5f9]">{channel.name}</h2>
@@ -1008,7 +1008,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
             </p>
             <button
               onClick={onJoin}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#10b981] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#23a55a] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
             >
               <Headphones className="h-4 w-4" />
               <span>الانضمام إلى الصوت</span>
@@ -1017,7 +1017,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
         ) : (
           <div className="flex w-full max-w-4xl flex-col items-center gap-5">
             {!isConnectedHere && firstOtherSharer && (
-              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#0f1219] px-4 py-3 ring-1 ring-red-500/40">
+              <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#121214] px-4 py-3 ring-1 ring-red-500/40">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="rounded bg-red-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
                     مباشر
@@ -1028,7 +1028,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 </div>
                 <button
                   onClick={onJoin}
-                  className="shrink-0 rounded-lg bg-[#6366f1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#5457e6] whitespace-nowrap"
+                  className="shrink-0 rounded-lg bg-[#5865f2] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
                 >
                   انضمام والمشاهدة
                 </button>
@@ -1042,9 +1042,9 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 return (
                   <div
                     key={p.uid}
-                    className={`relative flex aspect-video flex-col items-center justify-center rounded-2xl bg-[#0f1219] p-5 transition-all ${
+                    className={`relative flex aspect-video flex-col items-center justify-center rounded-2xl bg-[#121214] p-5 transition-all ${
                       isSpeaking
-                        ? 'ring-2 ring-[#10b981]'
+                        ? 'ring-2 ring-[#23a55a]'
                         : isLive
                           ? 'ring-2 ring-red-500/70'
                           : 'ring-1 ring-white/[0.06]'
@@ -1061,7 +1061,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       size="xl"
                       className={
                         isSpeaking
-                          ? 'ring-3 ring-[#10b981] ring-offset-4 ring-offset-[#0f1219]'
+                          ? 'ring-3 ring-[#23a55a] ring-offset-4 ring-offset-[#121214]'
                           : ''
                       }
                     />
@@ -1078,7 +1078,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                         <span
                           className={`shrink-0 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold ${
                             voicePeerStates[p.uid] === 'connected'
-                              ? 'text-[#10b981]'
+                              ? 'text-[#23a55a]'
                               : voicePeerStates[p.uid] === 'failed'
                                 ? 'text-red-400'
                                 : 'text-amber-300'
@@ -1094,7 +1094,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                       {isLive && isConnectedHere && p.uid !== currentUserId && (
                         <button
                           onClick={() => onWatchStream(p.uid)}
-                          className="shrink-0 rounded-lg bg-[#6366f1] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#5457e6] whitespace-nowrap"
+                          className="shrink-0 rounded-lg bg-[#5865f2] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
                         >
                           مشاهدة البث
                         </button>
@@ -1128,7 +1128,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
       </div>
 
       {/* Floating Bottom Voice Dock */}
-      <div className="flex shrink-0 flex-col items-center gap-2 border-t border-white/[0.05] bg-[#090b10] px-4 pt-2.5 pb-4">
+      <div className="flex shrink-0 flex-col items-center gap-2 border-t border-white/[0.05] bg-[#121214] px-4 pt-2.5 pb-4">
         {isConnectedHere && audioBlocked && onUnlockAudio && (
           <button
             onClick={onUnlockAudio}
@@ -1150,7 +1150,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 <span>مستوى الميكروفون</span>
                 <div className="h-1 w-24 overflow-hidden rounded-full bg-white/[0.12]">
                   <div
-                    className="h-full rounded-full bg-[#10b981] transition-all duration-100"
+                    className="h-full rounded-full bg-[#23a55a] transition-all duration-100"
                     style={{
                       width: `${muted || deafened ? 0 : Math.min(100, Math.round(micLevel * 100))}%`,
                     }}
@@ -1162,7 +1162,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       connectedCount > 0
-                        ? 'bg-[#10b981]'
+                        ? 'bg-[#23a55a]'
                         : hasFailed
                           ? 'bg-red-400'
                           : 'bg-amber-400 animate-pulse'
@@ -1171,7 +1171,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                   <span
                     className={
                       connectedCount > 0
-                        ? 'text-[#10b981]'
+                        ? 'text-[#23a55a]'
                         : hasFailed
                           ? 'text-red-300'
                           : 'text-amber-300'
@@ -1201,7 +1201,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
           {!isConnectedHere ? (
             <button
               onClick={onJoin}
-              className="inline-flex items-center gap-2 rounded-full bg-[#10b981] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#23a55a] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
             >
               <Headphones className="h-4.5 w-4.5" />
               <span>انضم الآن</span>
@@ -1214,8 +1214,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 aria-label={muted || deafened ? 'إلغاء كتم الميكروفون' : 'كتم الميكروفون'}
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
                   muted || deafened
-                    ? 'bg-white text-[#090b10] hover:bg-[#e2e8f0]'
-                    : 'bg-[#181d2b] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#22283c]'
+                    ? 'bg-white text-[#121214] hover:bg-[#e2e8f0]'
+                    : 'bg-[#202024] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#2a2a2f]'
                 }`}
               >
                 {muted || deafened ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
@@ -1227,8 +1227,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 aria-label={deafened ? 'تشغيل السماعة' : 'كتم السماعة'}
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
                   deafened
-                    ? 'bg-white text-[#090b10] hover:bg-[#e2e8f0]'
-                    : 'bg-[#181d2b] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#22283c]'
+                    ? 'bg-white text-[#121214] hover:bg-[#e2e8f0]'
+                    : 'bg-[#202024] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#2a2a2f]'
                 }`}
               >
                 {deafened ? (
@@ -1244,8 +1244,8 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                 aria-label={isSharing ? 'إيقاف مشاركة الشاشة' : 'مشاركة الشاشة'}
                 className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
                   isSharing
-                    ? 'bg-[#10b981] text-white hover:bg-[#0ea271]'
-                    : 'bg-[#181d2b] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#22283c]'
+                    ? 'bg-[#23a55a] text-white hover:bg-[#0ea271]'
+                    : 'bg-[#202024] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#2a2a2f]'
                 }`}
               >
                 {isSharing ? (

@@ -20,13 +20,14 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { Link2, MessageCircle, Plus, UserPlus } from 'lucide-react';
+import { HelpCircle, Inbox, Link2, MessageCircle, Plus, Sparkles, Store, Trophy, UserPlus, Users } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { ChannelSidebar } from './components/ChannelSidebar';
 import { ChatArea } from './components/ChatArea';
 import { DmChatArea } from './components/DmChatArea';
-import { DmSidebar } from './components/DmSidebar';
+import { DmSidebar, HomeSection } from './components/DmSidebar';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FriendsHome } from './components/FriendsHome';
 import { MemberSidebar } from './components/MemberSidebar';
 import {
   CreateChannelModal,
@@ -160,7 +161,8 @@ function MajlisApp() {
 
   const [joinedServers, setJoinedServers] = useState<JoinedServerRef[]>([]);
   const [joinedLoaded, setJoinedLoaded] = useState(false);
-  const [activeView, setActiveView] = useState<'dm' | 'server'>('server');
+  const [activeView, setActiveView] = useState<'dm' | 'server'>('dm');
+  const [homeSection, setHomeSection] = useState<HomeSection>('friends');
   const [activeServerId, setActiveServerId] = useState<string | null>(null);
   const [activeServer, setActiveServer] = useState<ServerDoc | null>(null);
   const [channels, setChannels] = useState<ChannelDoc[]>([]);
@@ -846,7 +848,7 @@ function MajlisApp() {
     return (
       <div
         dir="rtl"
-        className="flex h-dvh w-screen items-center justify-center bg-[#090b10] text-[#94a3b8]"
+        className="flex h-dvh w-screen items-center justify-center bg-[#121214] text-[#94a3b8]"
       >
         <div className="text-center">
           <div className="font-display text-2xl font-bold text-[#f1f5f9]">مجلس</div>
@@ -873,8 +875,36 @@ function MajlisApp() {
     );
   }
 
+  const topBarTitle =
+    activeView === 'server'
+      ? activeServer?.name || 'السيرفر'
+      : activeDmThread
+        ? activeDmThread.userAId === profile.uid
+          ? activeDmThread.userBName
+          : activeDmThread.userAName
+        : homeSection === 'nitro'
+          ? 'نيترو'
+          : homeSection === 'shop'
+            ? 'المتجر'
+            : homeSection === 'quests'
+              ? 'المهام'
+              : 'الأصدقاء';
+
+  const TopBarIcon =
+    activeView === 'server'
+      ? MessageCircle
+      : activeDmThread
+        ? MessageCircle
+        : homeSection === 'nitro'
+          ? Sparkles
+          : homeSection === 'shop'
+            ? Store
+            : homeSection === 'quests'
+              ? Trophy
+              : Users;
+
   return (
-    <div dir="rtl" className="relative flex h-dvh w-screen overflow-hidden bg-[#090b10]">
+    <div dir="rtl" className="relative flex h-dvh w-screen flex-col overflow-hidden bg-[#121214]">
       <OfflineIndicator />
       {/* Hidden WebRTC Remote Voice Audio Players (persist while browsing text channels) */}
       {connectedVoice &&
@@ -889,20 +919,60 @@ function MajlisApp() {
           />
         ))}
 
+      {/* Thin Discord Onyx Top Title Bar */}
+      {!theaterMode && (
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#121214] px-3 text-xs text-[#b5bac1]">
+          <div className="w-16" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 font-semibold text-[#dbdee1]">
+            <TopBarIcon className="h-3.5 w-3.5 text-[#949ba4]" />
+            <span>{topBarTitle}</span>
+          </div>
+          <div className="flex w-16 items-center justify-end gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveView('dm');
+                setActiveDmThreadId(null);
+                setHomeSection('friends');
+              }}
+              title="الأصدقاء"
+              aria-label="الأصدقاء"
+              className="flex h-6 w-6 items-center justify-center rounded text-[#949ba4] transition-colors hover:bg-white/[0.08] hover:text-white"
+            >
+              <Inbox className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setModal({ type: 'findUser' })}
+              title="البحث عن شخص"
+              aria-label="البحث عن شخص"
+              className="flex h-6 w-6 items-center justify-center rounded text-[#949ba4] transition-colors hover:bg-white/[0.08] hover:text-white"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
       {/* 1. Far-Right Server Rail */}
       {!theaterMode && (
         <ServerRail
           servers={joinedServers}
           activeView={activeView}
           activeServerId={activeServerId}
-          onSelectDm={() => setActiveView('dm')}
+          onSelectDm={() => {
+            setActiveView('dm');
+            setActiveDmThreadId(null);
+            setHomeSection('friends');
+          }}
           onSelectServer={(srvId) => {
             setActiveServerId(srvId);
             setActiveView('server');
           }}
           onOpenCreateServer={() => setModal({ type: 'createServer' })}
+          onOpenDiscover={() => setModal({ type: 'discover' })}
           onOpenJoinInvite={() => setModal({ type: 'joinInvite' })}
-          onOpenFindUser={() => setModal({ type: 'findUser' })}
         />
       )}
 
@@ -912,8 +982,13 @@ function MajlisApp() {
           profile={profile}
           threads={dmThreads}
           activeThreadId={activeDmThreadId}
+          homeSection={homeSection}
           muted={muted}
           deafened={deafened}
+          onSelectHomeSection={(sec) => {
+            setActiveDmThreadId(null);
+            setHomeSection(sec);
+          }}
           onSelectThread={setActiveDmThreadId}
           onToggleMute={handleToggleMute}
           onToggleDeafen={handleToggleDeafen}
@@ -1010,23 +1085,39 @@ function MajlisApp() {
 
       {/* 3. Main Canvas */}
       {activeView === 'dm' ? (
-        <DmChatArea
-          thread={activeDmThread}
-          messages={dmMessages}
-          currentUserId={profile.uid}
-          onSendMessage={async (content) => {
-            if (!activeDmThreadId) return;
-            await sendDmMessage(profile, activeDmThreadId, content);
-          }}
-        />
+        activeDmThread ? (
+          <DmChatArea
+            thread={activeDmThread}
+            messages={dmMessages}
+            currentUserId={profile.uid}
+            onSendMessage={async (content) => {
+              if (!activeDmThreadId) return;
+              await sendDmMessage(profile, activeDmThreadId, content);
+            }}
+          />
+        ) : (
+          <FriendsHome
+            section={homeSection}
+            profile={profile}
+            threads={dmThreads}
+            voiceParticipantsByChannel={voiceParticipantsByChannel}
+            channels={channels}
+            hasJoinedServers={joinedServers.length > 0}
+            onSelectThread={setActiveDmThreadId}
+            onLookupByUsername={findUserByUsername}
+            onStartDm={handleStartDm}
+            onOpenCreateServer={() => setModal({ type: 'createServer' })}
+            onOpenProfileSettings={() => setModal({ type: 'profileSettings' })}
+          />
+        )
       ) : !joinedLoaded ? (
-        <div className="flex flex-1 items-center justify-center bg-[#131722] text-sm text-[#64748b]">
+        <div className="flex flex-1 items-center justify-center bg-[#1a1a1e] text-sm text-[#64748b]">
           جاري التحميل...
         </div>
       ) : joinedServers.length === 0 ? (
         /* Clean empty workspace state (no starter or preset groups) */
-        <div className="flex flex-1 flex-col items-center justify-center bg-[#131722] p-8 text-center">
-          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#6366f1]/15 text-[#a5b4fc] ring-1 ring-[#6366f1]/25">
+        <div className="flex flex-1 flex-col items-center justify-center bg-[#1a1a1e] p-8 text-center">
+          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5865f2]/15 text-[#a5b4fc] ring-1 ring-[#5865f2]/25">
             <MessageCircle className="h-8 w-8" />
           </div>
           <h1 className="font-display text-2xl font-bold text-[#f1f5f9]">
@@ -1039,14 +1130,14 @@ function MajlisApp() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => setModal({ type: 'createServer' })}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#6366f1] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#5457e6]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#5865f2] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4752c4]"
             >
               <Plus className="h-4 w-4" />
               <span>إنشاء سيرفر جديد</span>
             </button>
             <button
               onClick={() => setModal({ type: 'joinInvite' })}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#181d2b] px-5 py-2.5 text-sm font-medium text-[#f1f5f9] transition-colors hover:bg-[#22283c]"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#202024] px-5 py-2.5 text-sm font-medium text-[#f1f5f9] transition-colors hover:bg-[#2a2a2f]"
             >
               <Link2 className="h-4 w-4" />
               <span>الانضمام برمز دعوة</span>
@@ -1155,7 +1246,7 @@ function MajlisApp() {
           }}
         />
       ) : (
-        <div className="flex flex-1 items-center justify-center bg-[#131722] text-sm text-[#64748b]">
+        <div className="flex flex-1 items-center justify-center bg-[#1a1a1e] text-sm text-[#64748b]">
           اختر قناة من القائمة اليمنى للبدء.
         </div>
       )}
@@ -1186,12 +1277,13 @@ function MajlisApp() {
           }}
         />
       )}
+      </div>
 
       {/* Toast Notification */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-white/[0.08] bg-[#181d2b] px-4 py-2 text-xs font-medium text-[#f1f5f9] shadow-xl"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-white/[0.08] bg-[#202024] px-4 py-2 text-xs font-medium text-[#f1f5f9] shadow-xl"
         >
           {toast}
         </div>
@@ -1322,7 +1414,7 @@ function MajlisApp() {
             role="dialog"
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#131722] p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-[#1a1a1e] p-6 shadow-2xl"
           >
             <h3 className="font-display text-lg font-bold text-[#f1f5f9]">{modal.title}</h3>
             <p className="mt-2 text-sm leading-6 text-[#8b96ad]">{modal.message}</p>
@@ -1342,7 +1434,7 @@ function MajlisApp() {
                 className={`rounded-lg px-4 py-2 text-xs font-semibold text-white ${
                   modal.danger
                     ? 'bg-red-500 hover:bg-red-600'
-                    : 'bg-[#6366f1] hover:bg-[#5457e6]'
+                    : 'bg-[#5865f2] hover:bg-[#4752c4]'
                 }`}
               >
                 {modal.confirmLabel}

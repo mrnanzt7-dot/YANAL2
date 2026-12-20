@@ -35,7 +35,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
         aria-modal="true"
         aria-label="تحميل تطبيق مجلس"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#131722] p-6 text-right shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-white/[0.08] bg-[#1a1a1e] p-6 text-right shadow-2xl"
       >
         {/* Header with App Icon */}
         <div className="flex items-start justify-between gap-3">
@@ -43,7 +43,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             <img
               src="/pwa-192x192.png"
               alt="أيقونة تطبيق مجلس"
-              className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg shadow-[#6366f1]/20 ring-1 ring-white/[0.12]"
+              className="h-14 w-14 shrink-0 rounded-2xl object-cover shadow-lg shadow-[#5865f2]/20 ring-1 ring-white/[0.12]"
             />
             <div>
               <h2 className="font-display text-lg font-bold text-[#f1f5f9]">تحميل تطبيق مجلس</h2>
@@ -61,9 +61,9 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
         </div>
 
         {/* Windows EXE Card */}
-        <div className="mt-5 rounded-2xl border border-[#6366f1]/30 bg-[#0f1219] p-4">
+        <div className="mt-5 rounded-2xl border border-[#5865f2]/30 bg-[#121214] p-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#6366f1]/15 text-[#a5b4fc]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5865f2]/15 text-[#a5b4fc]">
               <MonitorDown className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -78,7 +78,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             href={WINDOWS_EXE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6366f1] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4f46e5]"
+            className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#5865f2] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#4752c4]"
           >
             <Download className="h-4 w-4" />
             <span>تحميل للويندوز (.exe)</span>
@@ -86,9 +86,9 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
         </div>
 
         {/* Android APK Card */}
-        <div className="mt-3 rounded-2xl border border-[#10b981]/30 bg-[#0f1219] p-4">
+        <div className="mt-3 rounded-2xl border border-[#23a55a]/30 bg-[#121214] p-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10b981]/15 text-[#6ee7b7]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#23a55a]/15 text-[#6ee7b7]">
               <Smartphone className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -103,7 +103,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             href={ANDROID_APK_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
+            className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#23a55a] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
           >
             <Download className="h-4 w-4" />
             <span>تحميل للأندرويد (.apk)</span>
@@ -111,7 +111,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
         </div>
 
         {/* Instant Install (Desktop PWA / Android) */}
-        <div className="mt-3 rounded-2xl border border-white/[0.08] bg-[#0f1219] p-4">
+        <div className="mt-3 rounded-2xl border border-white/[0.08] bg-[#121214] p-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#cbd5e1]">
               <Download className="h-4.5 w-4.5" />
@@ -123,7 +123,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
           </div>
 
           {isInstalled ? (
-            <div className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981]/15 px-4 py-2 text-xs font-semibold text-[#6ee7b7]">
+            <div className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#23a55a]/15 px-4 py-2 text-xs font-semibold text-[#6ee7b7]">
               <CheckCircle2 className="h-4 w-4" />
               <span>التطبيق مثبّت حالياً</span>
             </div>
@@ -131,7 +131,7 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             <button
               type="button"
               onClick={handleInstantInstall}
-              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#23a55a] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
             >
               <Download className="h-4 w-4" />
               <span>تثبيت التطبيق الآن</span>

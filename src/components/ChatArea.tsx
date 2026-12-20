@@ -125,11 +125,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-[#131722]">
+    <div className="flex min-w-0 flex-1 flex-col bg-[#1a1a1e]">
       {/* Channel Top Bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#131722]/90 px-5 backdrop-blur-sm">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#1a1a1e]/90 px-5 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#6366f1]/15 text-[#a5b4fc]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5865f2]/15 text-[#a5b4fc]">
             <Hash className="h-4 w-4" />
           </span>
           <h1 className="truncate font-display text-[15px] font-bold text-[#f1f5f9] whitespace-nowrap shrink-0">
@@ -153,7 +153,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             aria-label="الرسائل المثبتة"
             className={`relative flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
               showPins
-                ? 'bg-[#22283c] text-white'
+                ? 'bg-[#2a2a2f] text-white'
                 : 'text-[#8b96ad] hover:bg-white/[0.06] hover:text-white'
             }`}
           >
@@ -172,7 +172,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             aria-label="بحث في الرسائل"
             className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
               showSearch
-                ? 'bg-[#22283c] text-white'
+                ? 'bg-[#2a2a2f] text-white'
                 : 'text-[#8b96ad] hover:bg-white/[0.06] hover:text-white'
             }`}
           >
@@ -185,7 +185,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             aria-label="قائمة الأعضاء"
             className={`hidden h-8 w-8 items-center justify-center rounded-lg transition-colors xl:flex ${
               showMemberList
-                ? 'bg-[#22283c] text-white'
+                ? 'bg-[#2a2a2f] text-white'
                 : 'text-[#8b96ad] hover:bg-white/[0.06] hover:text-white'
             }`}
           >
@@ -196,7 +196,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
       {/* Search Bar Strip */}
       {showSearch && (
-        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#0f1219] px-5 py-2.5">
+        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#121214] px-5 py-2.5">
           <Search className="h-4 w-4 shrink-0 text-[#64748b]" />
           <input
             type="text"
@@ -219,7 +219,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
       {/* Pinned Messages Panel */}
       {showPins && (
-        <div className="max-h-56 overflow-y-auto border-b border-white/[0.06] bg-[#0f1219] px-5 py-3 custom-scroll">
+        <div className="max-h-56 overflow-y-auto border-b border-white/[0.06] bg-[#121214] px-5 py-3 custom-scroll">
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xs font-bold text-[#f1f5f9]">الرسائل المثبتة</h3>
             <button
@@ -237,7 +237,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               {pinnedMessages.map((pm) => (
                 <div
                   key={pm.id}
-                  className="rounded-xl bg-[#181d2b] p-3 text-xs ring-1 ring-white/[0.06]"
+                  className="rounded-xl bg-[#202024] p-3 text-xs ring-1 ring-white/[0.06]"
                 >
                   <div className="mb-1 flex items-center justify-between text-[#64748b]">
                     <span className="font-semibold text-[#f1f5f9]">{pm.authorName}</span>
@@ -257,7 +257,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       <div className="custom-scroll flex-1 overflow-y-auto px-5 py-5">
         {/* Channel Intro */}
         <div className="mb-6 border-b border-white/[0.06] pb-5">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6366f1]/15 text-[#a5b4fc] ring-1 ring-[#6366f1]/25">
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#5865f2]/15 text-[#a5b4fc] ring-1 ring-[#5865f2]/25">
             <Hash className="h-7 w-7" />
           </div>
           <h2 className="font-display text-2xl font-bold text-[#f1f5f9]">
@@ -313,11 +313,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                   key={msg.id}
                   className={`group animate-message-in relative rounded-xl px-2.5 py-1 transition-colors hover:bg-[#181d2a] ${
                     isGrouped ? 'pt-0.5' : 'mt-3 pt-1.5'
-                  } ${msg.pinned ? 'bg-[#6366f1]/[0.08] ring-1 ring-[#6366f1]/20' : ''}`}
+                  } ${msg.pinned ? 'bg-[#5865f2]/[0.08] ring-1 ring-[#5865f2]/20' : ''}`}
                 >
                   {/* Hover Action Bar */}
                   {!isEditing && (
-                    <div className="pointer-events-none absolute -top-3.5 left-3 z-10 flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#181d2b] p-0.5 opacity-0 shadow-lg transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
+                    <div className="pointer-events-none absolute -top-3.5 left-3 z-10 flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#202024] p-0.5 opacity-0 shadow-lg transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
                       <button
                         onClick={() =>
                           setPickerForId(pickerForId === msg.id ? null : msg.id)
@@ -378,7 +378,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
                   {/* Quick Reaction Picker */}
                   {pickerForId === msg.id && (
-                    <div className="absolute top-6 left-3 z-20 flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#181d2b] p-1.5 shadow-xl">
+                    <div className="absolute top-6 left-3 z-20 flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#202024] p-1.5 shadow-xl">
                       {REACTION_KEYS.map((key) => {
                         const reacted = Boolean(msg.reactions?.[key]?.includes(currentUserId));
                         return (
@@ -389,7 +389,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                               onToggleReaction(msg.id, key, reacted);
                             }}
                             className={`flex h-8 w-8 items-center justify-center rounded-lg text-base transition-colors hover:bg-white/[0.1] ${
-                              reacted ? 'bg-[#6366f1]/25' : ''
+                              reacted ? 'bg-[#5865f2]/25' : ''
                             }`}
                           >
                             {REACTION_EMOJIS[key]}
@@ -448,12 +448,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                                 setEditingId(null);
                               }
                             }}
-                            className="w-full resize-none rounded-xl bg-[#0c0f16] p-2.5 text-sm text-white outline-none ring-1 ring-[#6366f1]"
+                            className="w-full resize-none rounded-xl bg-[#222226] p-2.5 text-sm text-white outline-none ring-1 ring-[#5865f2]"
                           />
                           <div className="flex items-center gap-2 text-xs">
                             <button
                               onClick={() => handleSaveEdit(msg.id)}
-                              className="rounded-lg bg-[#6366f1] px-3 py-1 font-medium text-white hover:bg-[#5457e6]"
+                              className="rounded-lg bg-[#5865f2] px-3 py-1 font-medium text-white hover:bg-[#4752c4]"
                             >
                               حفظ التعديل
                             </button>
@@ -485,8 +485,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                                 onClick={() => onToggleReaction(msg.id, key, reacted)}
                                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs transition-colors ${
                                   reacted
-                                    ? 'border-[#6366f1]/60 bg-[#6366f1]/20 text-[#e0e7ff]'
-                                    : 'border-white/[0.08] bg-[#181d2b] text-[#cbd5e1] hover:border-white/[0.18]'
+                                    ? 'border-[#5865f2]/60 bg-[#5865f2]/20 text-[#e0e7ff]'
+                                    : 'border-white/[0.08] bg-[#202024] text-[#cbd5e1] hover:border-white/[0.18]'
                                 }`}
                               >
                                 <span>{REACTION_EMOJIS[key]}</span>
@@ -511,7 +511,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       {/* Composer */}
       <div className="shrink-0 px-5 pt-1 pb-5">
         {replyTo && (
-          <div className="flex items-center justify-between gap-2 rounded-t-2xl border border-b-0 border-white/[0.08] bg-[#0f1219] px-4 py-2 text-xs text-[#8b96ad]">
+          <div className="flex items-center justify-between gap-2 rounded-t-2xl border border-b-0 border-white/[0.08] bg-[#121214] px-4 py-2 text-xs text-[#8b96ad]">
             <div className="flex min-w-0 items-center gap-1.5">
               <span>الرد على</span>
               <span className="font-semibold text-[#f1f5f9]">{replyTo.authorName}</span>
@@ -529,7 +529,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
         <form
           onSubmit={handleSubmit}
-          className={`flex items-end gap-2 border border-white/[0.08] bg-[#0c0f16] px-4 py-2 transition-colors focus-within:border-[#6366f1]/50 ${
+          className={`flex items-end gap-2 border border-white/[0.08] bg-[#222226] px-4 py-2 transition-colors focus-within:border-[#5865f2]/50 ${
             replyTo ? 'rounded-b-2xl' : 'rounded-2xl'
           }`}
         >
@@ -551,7 +551,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
             type="submit"
             disabled={!draft.trim() || sending}
             aria-label="إرسال الرسالة"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6366f1] text-white transition-colors hover:bg-[#5457e6] disabled:cursor-not-allowed disabled:bg-[#181d2b] disabled:text-[#475569]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5865f2] text-white transition-colors hover:bg-[#4752c4] disabled:cursor-not-allowed disabled:bg-[#202024] disabled:text-[#475569]"
           >
             <SendHorizontal className="h-4 w-4 rotate-180" />
           </button>

@@ -26,8 +26,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
 
   if (!thread) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center bg-[#131722] p-8 text-center">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#6366f1]/15 text-[#a5b4fc] ring-1 ring-[#6366f1]/25">
+      <div className="flex flex-1 flex-col items-center justify-center bg-[#1a1a1e] p-8 text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#5865f2]/15 text-[#a5b4fc] ring-1 ring-[#5865f2]/25">
           <MessageCircle className="h-8 w-8" />
         </div>
         <h2 className="font-display text-xl font-bold text-[#f1f5f9]">الرسائل الخاصة</h2>
@@ -56,8 +56,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col bg-[#131722]">
-      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/[0.06] bg-[#131722]/90 px-5 backdrop-blur-sm">
+    <div className="flex min-w-0 flex-1 flex-col bg-[#1a1a1e]">
+      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/[0.06] bg-[#1a1a1e]/90 px-5 backdrop-blur-sm">
         <Avatar src={otherAvatar} name={otherName} size="xs" />
         <h1 className="font-display text-[15px] font-bold text-[#f1f5f9]">{otherName}</h1>
       </header>
@@ -95,7 +95,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
       <div className="shrink-0 px-5 pt-1 pb-5">
         <form
           onSubmit={handleSubmit}
-          className="flex items-end gap-2 rounded-2xl border border-white/[0.08] bg-[#0c0f16] px-4 py-2 transition-colors focus-within:border-[#6366f1]/50"
+          className="flex items-end gap-2 rounded-2xl border border-white/[0.08] bg-[#222226] px-4 py-2 transition-colors focus-within:border-[#5865f2]/50"
         >
           <textarea
             value={draft}
@@ -115,7 +115,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
             type="submit"
             disabled={!draft.trim() || sending}
             aria-label="إرسال الرسالة"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#6366f1] text-white transition-colors hover:bg-[#5457e6] disabled:cursor-not-allowed disabled:bg-[#181d2b] disabled:text-[#475569]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#5865f2] text-white transition-colors hover:bg-[#4752c4] disabled:cursor-not-allowed disabled:bg-[#202024] disabled:text-[#475569]"
           >
             <SendHorizontal className="h-4 w-4 rotate-180" />
           </button>

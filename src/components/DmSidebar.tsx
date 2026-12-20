@@ -1,16 +1,26 @@
-import React, { useMemo, useState } from 'react';
-import { Search, UserPlus } from 'lucide-react';
-import { DmThreadDoc, formatShortTime, UserPublicProfile } from '../types/chat';
+import React from 'react';
+import {
+  Plus,
+  Sparkles,
+  Store,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import { DmThreadDoc, UserPublicProfile } from '../types/chat';
 import { Avatar } from './Avatar';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserControlBar } from './UserControlBar';
+
+export type HomeSection = 'friends' | 'nitro' | 'shop' | 'quests';
 
 interface DmSidebarProps {
   profile: UserPublicProfile;
   threads: DmThreadDoc[];
   activeThreadId: string | null;
+  homeSection: HomeSection;
   muted: boolean;
   deafened: boolean;
+  onSelectHomeSection: (section: HomeSection) => void;
   onSelectThread: (threadId: string) => void;
   onToggleMute: () => void;
   onToggleDeafen: () => void;
@@ -22,64 +32,125 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
   profile,
   threads,
   activeThreadId,
+  homeSection,
   muted,
   deafened,
+  onSelectHomeSection,
   onSelectThread,
   onToggleMute,
   onToggleDeafen,
   onOpenProfileSettings,
   onOpenFindUser,
 }) => {
-  const [search, setSearch] = useState('');
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return threads.filter((t) => {
-      const otherName = t.userAId === profile.uid ? t.userBName : t.userAName;
-      if (!q) return true;
-      return otherName.toLowerCase().includes(q) || t.lastMessageText.toLowerCase().includes(q);
-    });
-  }, [threads, search, profile.uid]);
+  const isSectionActive = (sec: HomeSection) => !activeThreadId && homeSection === sec;
 
   return (
     <aside
-      aria-label="الرسائل الخاصة"
-      className="flex h-full w-[248px] shrink-0 flex-col border-l border-white/[0.06] bg-[#0f1219]"
+      aria-label="الأصدقاء والرسائل الخاصة"
+      className="flex h-full w-[256px] shrink-0 flex-col border-l border-white/[0.06] bg-[#121214]"
     >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
-        <h2 className="font-display text-[15px] font-bold text-[#f1f5f9]">الرسائل الخاصة</h2>
+      {/* Top Search / Start Conversation button */}
+      <div className="shrink-0 p-2.5">
         <button
+          type="button"
           onClick={onOpenFindUser}
-          title="البحث عن شخص بالاسم"
-          aria-label="البحث عن شخص بالاسم"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#94a3b8] transition-colors hover:bg-[#1b2030] hover:text-white"
+          className="flex h-9 w-full items-center justify-center rounded-lg bg-[#202024] px-3 text-xs font-medium text-[#b5bac1] transition-colors hover:bg-[#2a2a2f] hover:text-white"
         >
-          <UserPlus className="h-4 w-4" />
+          ابحث أو ابدأ محادثة
         </button>
       </div>
 
-      <div className="p-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 right-3 h-3.5 w-3.5 -translate-y-1/2 text-[#64748b]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="بحث في المحادثات..."
-            className="w-full rounded-xl border border-white/[0.06] bg-[#090b10] py-2 pr-9 pl-3 text-xs text-[#e2e8f0] placeholder-[#64748b] outline-none transition-colors focus:border-[#6366f1]/60 focus:ring-2 focus:ring-[#6366f1]/20"
-          />
-        </div>
+      {/* Main Nav Links (exact Discord Onyx structure) */}
+      <div className="shrink-0 space-y-1 px-2.5">
+        <button
+          type="button"
+          onClick={() => onSelectHomeSection('friends')}
+          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            isSectionActive('friends')
+              ? 'bg-[#2a2a2f] text-white'
+              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+          }`}
+        >
+          <Users className="h-5 w-5 shrink-0" />
+          <span className="truncate">الأصدقاء</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectHomeSection('nitro')}
+          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            isSectionActive('nitro')
+              ? 'bg-[#2a2a2f] text-white'
+              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Sparkles className="h-5 w-5 shrink-0" />
+            <span className="truncate">نيترو</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#121214]">
+            جديد
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectHomeSection('shop')}
+          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+            isSectionActive('shop')
+              ? 'bg-[#2a2a2f] text-white'
+              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+          }`}
+        >
+          <Store className="h-5 w-5 shrink-0" />
+          <span className="truncate">المتجر</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectHomeSection('quests')}
+          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+            isSectionActive('quests')
+              ? 'bg-gradient-to-l from-[#5b238a]/80 via-[#371f52]/80 to-[#242429] text-white ring-1 ring-[#a855f7]/35'
+              : 'bg-gradient-to-l from-[#4b1f6f]/50 via-[#2a1d3d]/45 to-[#1b1b1f] text-[#f2f3f5] hover:from-[#5b238a]/70 hover:to-[#242429]'
+          }`}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Trophy className="h-5 w-5 shrink-0 text-[#e879f9]" />
+            <span className="truncate">المهام</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-[#5865f2] px-2 py-0.5 text-[10px] font-bold text-white">
+            جديد
+          </span>
+        </button>
       </div>
 
-      <div className="custom-scroll flex-1 space-y-1 overflow-y-auto px-2.5 pb-3">
-        {filtered.length === 0 ? (
-          <div className="px-3 py-8 text-center text-xs leading-6 text-[#64748b]">
+      <div className="mx-3 my-3 h-px bg-white/[0.06]" aria-hidden="true" />
+
+      {/* Direct Messages Header */}
+      <div className="flex shrink-0 items-center justify-between px-4 pb-1.5">
+        <span className="text-[11px] font-semibold tracking-wide text-[#949ba4]">
+          الرسائل الخاصة
+        </span>
+        <button
+          type="button"
+          onClick={onOpenFindUser}
+          title="محادثة جديدة"
+          aria-label="محادثة جديدة"
+          className="rounded p-0.5 text-[#949ba4] transition-colors hover:text-white"
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Direct Messages List */}
+      <div className="custom-scroll flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-2">
+        {threads.length === 0 ? (
+          <div className="px-3 py-6 text-center text-xs leading-5 text-[#72767d]">
             لا توجد محادثات خاصة بعد.
-            <br />
-            اضغط على أيقونة البحث بالأعلى لبدء محادثة مباشرة.
           </div>
         ) : (
-          filtered.map((thread) => {
+          threads.map((thread) => {
             const isA = thread.userAId === profile.uid;
             const otherName = isA ? thread.userBName : thread.userAName;
             const otherAvatar = isA ? thread.userBAvatar : thread.userAAvatar;
@@ -89,36 +160,26 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
               <button
                 key={thread.id}
                 onClick={() => onSelectThread(thread.id)}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-right transition-all focus-visible:outline-2 focus-visible:outline-[#6366f1] ${
+                className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-right transition-colors focus-visible:outline-2 focus-visible:outline-[#5865f2] ${
                   isActive
-                    ? 'bg-[#6366f1]/[0.16] text-white ring-1 ring-[#6366f1]/30'
-                    : 'text-[#94a3b8] hover:bg-[#1b2030] hover:text-[#e2e8f0]'
+                    ? 'bg-[#2a2a2f] text-white'
+                    : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
                 }`}
               >
-                <Avatar src={otherAvatar} name={otherName} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13px] font-medium text-inherit">{otherName}</span>
-                    {thread.lastMessageAt && (
-                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#64748b]">
-                        {formatShortTime(thread.lastMessageAt)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="truncate text-[11px] text-[#64748b]">
-                    {thread.lastMessageText || 'محادثة جديدة'}
-                  </div>
-                </div>
+                <Avatar src={otherAvatar} name={otherName} size="sm" status="online" ringColor="border-[#121214]" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{otherName}</span>
               </button>
             );
           })
         )}
       </div>
 
-      <div className="shrink-0 px-2.5 pb-2.5">
+      {/* Big Download Majlis App Card */}
+      <div className="shrink-0 px-2.5 pb-1.5">
         <PWAInstallButton variant="card" />
       </div>
 
+      {/* Floating User Control Dock */}
       <UserControlBar
         profile={profile}
         muted={muted}

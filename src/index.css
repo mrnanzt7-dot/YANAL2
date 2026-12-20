@@ -7,29 +7,29 @@
     --font-display: 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
 
-    /* Midnight Obsidian Studio Palette */
-    --bg-rail: #090b10;
-    --bg-sidebar: #0f1219;
-    --bg-control: #0b0e14;
-    --bg-canvas: #131722;
-    --bg-elevated: #181d2b;
-    --bg-hover: #1b2030;
-    --bg-active: #22283c;
-    --bg-input: #0c0f16;
-    --bg-stage: #07090d;
+    /* Discord Onyx Dark Palette */
+    --bg-rail: #121214;
+    --bg-sidebar: #121214;
+    --bg-control: #1f1f23;
+    --bg-canvas: #1a1a1e;
+    --bg-elevated: #202024;
+    --bg-hover: #242429;
+    --bg-active: #2a2a2f;
+    --bg-input: #222226;
+    --bg-stage: #111114;
     --border-subtle: rgba(255, 255, 255, 0.06);
-    --border-strong: rgba(255, 255, 255, 0.12);
-    --text-primary: #f1f5f9;
-    --text-body: #d6dceb;
-    --text-secondary: #8b95ad;
-    --text-muted: #5f6982;
-    --accent: #6366f1;
-    --accent-hover: #4f46e5;
-    --accent-soft: rgba(99, 102, 241, 0.14);
-    --status-online: #10b981;
-    --status-idle: #f59e0b;
-    --status-dnd: #ef4444;
-    --status-offline: #64748b;
+    --border-strong: rgba(255, 255, 255, 0.1);
+    --text-primary: #f2f3f5;
+    --text-body: #dbdee1;
+    --text-secondary: #949ba4;
+    --text-muted: #72767d;
+    --accent: #5865f2;
+    --accent-hover: #4752c4;
+    --accent-soft: rgba(88, 101, 242, 0.16);
+    --status-online: #23a55a;
+    --status-idle: #f0b232;
+    --status-dnd: #da373c;
+    --status-offline: #80848e;
   }
 
   html,
@@ -64,8 +64,8 @@
 
 /* Clean minimal scrollbars */
 .custom-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .custom-scroll::-webkit-scrollbar-track {
@@ -73,12 +73,12 @@
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.16);
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 9999px;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* Volume range slider */

@@ -104,13 +104,13 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   return (
     <aside
       aria-label="قنوات السيرفر"
-      className="flex h-full w-[248px] shrink-0 flex-col border-l border-white/[0.06] bg-[#0f1219]"
+      className="flex h-full w-[248px] shrink-0 flex-col border-l border-white/[0.06] bg-[#121214]"
     >
       {/* Server Header */}
       <div className="relative flex h-14 shrink-0 items-center justify-between border-b border-white/[0.06] px-4">
         <button
           onClick={() => setMenuOpen((o) => !o)}
-          className="flex w-full items-center justify-between gap-2 text-right font-display text-[15px] font-bold text-[#f1f5f9] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[#6366f1]"
+          className="flex w-full items-center justify-between gap-2 text-right font-display text-[15px] font-bold text-[#f1f5f9] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[#5865f2]"
         >
           <span className="truncate">{server?.name || 'اختر سيرفراً'}</span>
           <ChevronDown
@@ -127,13 +127,13 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="absolute top-14 right-2.5 left-2.5 z-30 rounded-xl border border-white/[0.08] bg-[#181d2b] p-1.5 shadow-2xl">
+            <div className="absolute top-14 right-2.5 left-2.5 z-30 rounded-xl border border-white/[0.08] bg-[#202024] p-1.5 shadow-2xl">
               <button
                 onClick={() => {
                   setMenuOpen(false);
                   onOpenInvite();
                 }}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#a5b4fc] transition-colors hover:bg-[#6366f1] hover:text-white"
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#a5b4fc] transition-colors hover:bg-[#5865f2] hover:text-white"
               >
                 <span>دعوة أصدقاء</span>
                 <UserPlus className="h-3.5 w-3.5" />
@@ -146,7 +146,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                       setMenuOpen(false);
                       onOpenCreateChannel('text');
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#6366f1] hover:text-white"
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#5865f2] hover:text-white"
                   >
                     <span>إنشاء قناة نصية</span>
                     <Plus className="h-3.5 w-3.5" />
@@ -156,7 +156,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                       setMenuOpen(false);
                       onOpenCreateChannel('voice');
                     }}
-                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#6366f1] hover:text-white"
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#5865f2] hover:text-white"
                   >
                     <span>إنشاء غرفة صوتية</span>
                     <Volume2 className="h-3.5 w-3.5" />
@@ -170,7 +170,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                     setMenuOpen(false);
                     onOpenServerSettings();
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#6366f1] hover:text-white"
+                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium text-[#e2e8f0] transition-colors hover:bg-[#5865f2] hover:text-white"
                 >
                   <span>إعدادات السيرفر</span>
                   <Settings className="h-3.5 w-3.5" />
@@ -215,7 +215,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
             {canManage && (
               <button
                 onClick={() => onOpenCreateChannel('text')}
-                className="mt-3 block w-full rounded-xl bg-[#6366f1] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#5457e6]"
+                className="mt-3 block w-full rounded-xl bg-[#5865f2] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4]"
               >
                 إنشاء أول قناة
               </button>
@@ -266,17 +266,17 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                             <div className="group flex items-center gap-0.5">
                               <button
                                 onClick={() => onSelectChannel(ch)}
-                                className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-right text-[14px] transition-all focus-visible:outline-2 focus-visible:outline-[#6366f1] ${
+                                className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2.5 py-2 text-right text-[14px] transition-all focus-visible:outline-2 focus-visible:outline-[#5865f2] ${
                                   isSelected
-                                    ? 'bg-[#6366f1]/[0.16] font-semibold text-white ring-1 ring-[#6366f1]/30'
-                                    : 'text-[#8b96ad] hover:bg-[#1b2030] hover:text-[#e2e8f0]'
+                                    ? 'bg-[#5865f2]/[0.16] font-semibold text-white ring-1 ring-[#5865f2]/30'
+                                    : 'text-[#8b96ad] hover:bg-[#242429] hover:text-[#e2e8f0]'
                                 }`}
                               >
                                 {ch.type === 'voice' ? (
                                   <Volume2
                                     className={`h-4 w-4 shrink-0 ${
                                       voiceChannelId === ch.id
-                                        ? 'text-[#10b981]'
+                                        ? 'text-[#23a55a]'
                                         : isSelected
                                           ? 'text-[#a5b4fc]'
                                           : 'text-[#64748b]'
@@ -314,7 +314,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                                 {participants.map((p) => (
                                   <div
                                     key={p.uid}
-                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs text-[#94a3b8] hover:bg-[#1b2030] hover:text-[#e2e8f0]"
+                                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs text-[#94a3b8] hover:bg-[#242429] hover:text-[#e2e8f0]"
                                   >
                                     <div className="flex min-w-0 items-center gap-2">
                                       <Avatar
@@ -323,7 +323,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                                         size="xs"
                                         className={
                                           p.speaking && !p.muted
-                                            ? 'rounded-full ring-2 ring-[#10b981] ring-offset-1 ring-offset-[#0f1219]'
+                                            ? 'rounded-full ring-2 ring-[#23a55a] ring-offset-1 ring-offset-[#121214]'
                                             : ''
                                         }
                                       />
@@ -361,10 +361,10 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
 
       {/* Connected Voice Dock */}
       {connectedVoiceChannel && (
-        <div className="border-t border-white/[0.06] bg-[#0b0e14] px-3 pt-2.5 pb-2">
+        <div className="border-t border-white/[0.06] bg-[#1f1f23] px-3 pt-2.5 pb-2">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-bold text-[#10b981]">متصل بالصوت</div>
+              <div className="truncate text-xs font-bold text-[#23a55a]">متصل بالصوت</div>
               <div className="truncate text-[11px] text-[#64748b]">{connectedVoiceChannel.name}</div>
             </div>
             <button
@@ -381,8 +381,8 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               onClick={onToggleScreenShare}
               className={`flex items-center justify-center gap-1.5 rounded-xl py-1.5 text-xs font-semibold transition-colors ${
                 isSharingScreen
-                  ? 'bg-[#10b981] text-white hover:bg-[#0ea271]'
-                  : 'bg-[#181d2b] text-[#e2e8f0] ring-1 ring-white/[0.06] hover:bg-[#22283c]'
+                  ? 'bg-[#23a55a] text-white hover:bg-[#0ea271]'
+                  : 'bg-[#202024] text-[#e2e8f0] ring-1 ring-white/[0.06] hover:bg-[#2a2a2f]'
               }`}
             >
               {isSharingScreen ? (

@@ -168,12 +168,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   return (
     <div
       dir="rtl"
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-y-auto bg-[#090b10] px-4 py-10 text-[#f1f5f9]"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-y-auto bg-[#121214] px-4 py-10 text-[#f1f5f9]"
     >
       {/* Subtle atmospheric glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#6366f1]/[0.12] blur-[120px]"
+        className="pointer-events-none absolute top-0 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#5865f2]/[0.12] blur-[120px]"
       />
 
       <div className="relative z-10 w-full max-w-[420px]">
@@ -182,7 +182,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           <img
             src="/pwa-192x192.png"
             alt="شعار تطبيق مجلس"
-            className="mb-3 h-14 w-14 rounded-2xl object-cover shadow-lg shadow-[#6366f1]/25 ring-1 ring-white/[0.12]"
+            className="mb-3 h-14 w-14 rounded-2xl object-cover shadow-lg shadow-[#5865f2]/25 ring-1 ring-white/[0.12]"
           />
           <h1 className="font-display text-3xl font-bold tracking-tight text-white">مجلس</h1>
           <p className="mt-1.5 text-sm text-[#8b95ad]">
@@ -191,7 +191,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         </div>
 
         {/* Auth Card */}
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0f1219]/95 p-6 shadow-2xl backdrop-blur-sm">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121214]/95 p-6 shadow-2xl backdrop-blur-sm">
           {/* Quick Social / Google Sign-In */}
           <button
             type="button"
@@ -201,7 +201,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               onClearError();
               onGoogleSignIn();
             }}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#181d2b] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#22283c] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/[0.1] bg-[#202024] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2a2a2f] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -231,13 +231,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
 
           {/* Segmented Mode Toggle */}
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#090b10] p-1">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#121214] p-1">
             <button
               type="button"
               onClick={() => switchMode('login')}
               className={`rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 mode === 'login'
-                  ? 'bg-[#6366f1] text-white'
+                  ? 'bg-[#5865f2] text-white'
                   : 'text-[#8b95ad] hover:text-white'
               }`}
             >
@@ -248,7 +248,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               onClick={() => switchMode('register')}
               className={`rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 mode === 'register'
-                  ? 'bg-[#6366f1] text-white'
+                  ? 'bg-[#5865f2] text-white'
                   : 'text-[#8b95ad] hover:text-white'
               }`}
             >
@@ -259,7 +259,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               onClick={() => switchMode('phone')}
               className={`inline-flex items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 mode === 'phone'
-                  ? 'bg-[#6366f1] text-white'
+                  ? 'bg-[#5865f2] text-white'
                   : 'text-[#8b95ad] hover:text-white'
               }`}
             >
@@ -271,7 +271,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           {mode === 'phone' ? (
             otpSent ? (
               <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
-                <div className="rounded-xl border border-[#6366f1]/25 bg-[#6366f1]/10 px-3.5 py-2.5 text-xs text-[#c7d2fe]">
+                <div className="rounded-xl border border-[#5865f2]/25 bg-[#5865f2]/10 px-3.5 py-2.5 text-xs text-[#c7d2fe]">
                   أرسلنا رمز تحقق مكوّناً من 6 أرقام إلى{' '}
                   <span dir="ltr" className="font-mono font-bold text-white">
                     {phoneLocal.trim().startsWith('+')
@@ -294,7 +294,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="123456"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                 </div>
 
@@ -307,7 +307,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={loading || otpCode.length < 6}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6366f1] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4f46e5] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#5865f2] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <LogIn className="h-4 w-4" />
                   <span>{loading ? 'جاري التحقق...' : 'تأكيد ودخول'}</span>
@@ -340,7 +340,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     value={phoneDisplayName}
                     onChange={(e) => setPhoneDisplayName(e.target.value)}
                     placeholder="كيف تريد أن يظهر اسمك؟"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                 </div>
 
@@ -351,10 +351,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <select
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[#5865f2]"
                   >
                     {COUNTRY_CODES.map((c) => (
-                      <option key={c.code} value={c.code} className="bg-[#0f1219] text-white">
+                      <option key={c.code} value={c.code} className="bg-[#121214] text-white">
                         {c.label}
                       </option>
                     ))}
@@ -373,7 +373,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setPhoneLocal(e.target.value)}
                     placeholder="79 123 4567"
                     autoComplete="tel"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-left font-mono text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-left font-mono text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                 </div>
 
@@ -388,7 +388,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6366f1] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4f46e5] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#5865f2] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Phone className="h-4 w-4" />
                   <span>{loading ? 'جاري إرسال الرمز...' : 'إرسال رمز التحقق SMS'}</span>
@@ -409,7 +409,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setDisplayName(e.target.value)}
                     placeholder="اتركه فارغاً لاستخدام اسم المستخدم"
                     autoComplete="name"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                 </div>
               )}
@@ -427,7 +427,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="عربي أو إنجليزي"
                   autoComplete="username"
-                  className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                 />
               </div>
 
@@ -446,7 +446,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] py-2.5 pr-10 pl-3.5 text-left text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] py-2.5 pr-10 pl-3.5 text-left text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                   <button
                     type="button"
@@ -474,7 +474,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="أعد كتابة كلمة المرور"
                     autoComplete="new-password"
-                    className="w-full rounded-xl border border-white/[0.08] bg-[#090b10] px-3.5 py-2.5 text-left text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#6366f1]"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#121214] px-3.5 py-2.5 text-left text-sm text-white placeholder-[#5f6982] outline-none transition-colors focus:border-[#5865f2]"
                   />
                 </div>
               )}
@@ -488,7 +488,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#6366f1] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4f46e5] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#5865f2] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#4752c4] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {mode === 'login' ? (
                   <LogIn className="h-4 w-4" />
