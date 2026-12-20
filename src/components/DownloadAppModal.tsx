@@ -15,6 +15,8 @@ interface DownloadAppModalProps {
 
 const WINDOWS_EXE_URL =
   'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis.Setup.1.0.0.exe';
+const ANDROID_APK_URL =
+  'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis-unsigned.apk';
 
 export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
@@ -84,14 +86,39 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
           </a>
         </div>
 
-        {/* Instant Install (Desktop PWA / Android) */}
-        <div className="mt-3 rounded-2xl border border-white/[0.08] bg-[#0f1219] p-4">
+        {/* Android APK Card */}
+        <div className="mt-3 rounded-2xl border border-[#10b981]/30 bg-[#0f1219] p-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#10b981]/15 text-[#6ee7b7]">
               <Smartphone className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <div className="text-sm font-bold text-white">التثبيت المباشر على الهاتف والكمبيوتر</div>
+              <div className="text-sm font-bold text-white">تطبيق أندرويد (APK)</div>
+              <div dir="ltr" className="text-right text-[11px] text-[#8b95ad]">
+                Majlis-unsigned.apk · v1.0.0
+              </div>
+            </div>
+          </div>
+
+          <a
+            href={ANDROID_APK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10b981] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0ea271]"
+          >
+            <Download className="h-4 w-4" />
+            <span>تحميل للأندرويد (.apk)</span>
+          </a>
+        </div>
+
+        {/* Instant Install (Desktop PWA / Android) */}
+        <div className="mt-3 rounded-2xl border border-white/[0.08] bg-[#0f1219] p-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#cbd5e1]">
+              <Download className="h-4.5 w-4.5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-white">التثبيت المباشر من المتصفح</div>
               <div className="text-[11px] text-[#8b95ad]">تحديث تلقائي بدون الحاجة لإعادة التحميل</div>
             </div>
           </div>
