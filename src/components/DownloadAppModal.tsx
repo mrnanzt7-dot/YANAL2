@@ -14,7 +14,7 @@ interface DownloadAppModalProps {
 }
 
 const WINDOWS_EXE_URL =
-  'https://github.com/ommarananzeh-cell/-/releases/download/v1.0.0/Majlis.Setup.1.0.0.exe';
+  'https://github.com/mrnanzt7-dot/YANAL2/releases/download/v1.0.0/Majlis.Setup.1.0.0.exe';
 
 export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
