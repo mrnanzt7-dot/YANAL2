@@ -64,6 +64,11 @@ export const LIMITS = {
   channelCategoryMax: 40,
   messageContentMax: 2000,
   replyPreviewMax: 120,
+  attachmentNameMax: 160,
+  attachmentTypeMax: 120,
+  attachmentMaxBytes: 2 * 1024 * 1024,
+  attachmentChunkChars: 240_000,
+  attachmentMaxChunks: 16,
 } as const;
 
 export interface UserPublicProfile {
@@ -188,6 +193,8 @@ export interface DmThreadDoc {
   updatedAt?: Timestamp;
 }
 
+export type AttachmentKind = 'image' | 'file';
+
 export interface DmMessageDoc {
   id: string;
   threadId: string;
@@ -195,6 +202,41 @@ export interface DmMessageDoc {
   authorName: string;
   authorAvatar: string;
   content: string;
+  attachmentId?: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  attachmentSize?: number;
+  attachmentKind?: AttachmentKind;
+  attachmentChunkCount?: number;
+  callInviteServerId?: string;
+  callInviteServerName?: string;
+  callInviteChannelId?: string;
+  callInviteChannelName?: string;
+  callInviteCode?: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
+}
+
+export type CallType = 'dm' | 'server_invite';
+export type CallStatus = 'ringing' | 'accepted' | 'declined' | 'ended' | 'missed';
+
+export interface CallSessionDoc {
+  id: string;
+  type: CallType;
+  status: CallStatus;
+  callerId: string;
+  callerName: string;
+  callerAvatar: string;
+  calleeId: string;
+  calleeName: string;
+  calleeAvatar: string;
+  participantIds: string[];
+  threadId?: string;
+  serverId?: string;
+  serverName?: string;
+  channelId?: string;
+  channelName?: string;
+  inviteCode?: string;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }

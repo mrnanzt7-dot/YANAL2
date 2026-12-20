@@ -22,12 +22,14 @@ import {
 } from 'firebase/firestore';
 import { HelpCircle, Inbox, Link2, MessageCircle, Plus, Sparkles, Store, Trophy, UserPlus, Users } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
+import { CallOverlay } from './components/CallOverlay';
 import { ChannelSidebar } from './components/ChannelSidebar';
 import { ChatArea } from './components/ChatArea';
 import { DmChatArea } from './components/DmChatArea';
 import { DmSidebar, HomeSection } from './components/DmSidebar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FriendsHome } from './components/FriendsHome';
+import { InviteToCallModal } from './components/InviteToCallModal';
 import { MemberSidebar } from './components/MemberSidebar';
 import {
   CreateChannelModal,
@@ -43,6 +45,7 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { ServerRail } from './components/ServerRail';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { VoiceStage } from './components/VoiceStage';
+import { useDmCall } from './hooks/useDmCall';
 import { useScreenShare } from './hooks/useScreenShare';
 import { useVoiceAudio } from './hooks/useVoiceAudio';
 import {
@@ -55,6 +58,7 @@ import {
   usernameToAuthEmail,
 } from './lib/firebase';
 import {
+  createCallSession,
   createChannel,
   createServer,
   deleteChannel,
@@ -73,16 +77,21 @@ import {
   regenerateInviteCode,
   removeAllJoinedServers,
   sendChannelMessage,
+  sendDmCallInviteMessage,
   sendDmMessage,
+  sendDmMessageWithAttachment,
   syncUserProfile,
   togglePinMessage,
   toggleReaction,
+  updateCallStatus,
   updateMemberRole,
   updateServerSettings,
   updateUserProfileAndStatus,
   updateVoiceState,
 } from './lib/firestoreActions';
+import { ringtone } from './lib/ringtone';
 import {
+  CallSessionDoc,
   ChannelDoc,
   ChannelMessageDoc,
   ChannelType,
@@ -108,6 +117,7 @@ type ModalState =
   | { type: 'serverSettings' }
   | { type: 'profileSettings' }
   | { type: 'findUser' }
+  | { type: 'inviteToCall'; serverId: string; serverName: string; channelId: string; channelName: string; inviteCode?: string }
   | {
       type: 'confirm';
       title: string;
@@ -176,6 +186,7 @@ function MajlisApp() {
   const [dmThreads, setDmThreads] = useState<DmThreadDoc[]>([]);
   const [activeDmThreadId, setActiveDmThreadId] = useState<string | null>(null);
   const [dmMessages, setDmMessages] = useState<DmMessageDoc[]>([]);
+  const [callSessions, setCallSessions] = useState<CallSessionDoc[]>([]);
 
   const [voiceParticipantsByChannel, setVoiceParticipantsByChannel] = useState<
     Record<string, VoiceParticipantDoc[]>
@@ -305,6 +316,80 @@ function MajlisApp() {
     );
     return unsub;
   }, [authReady, uid, activeDmThreadId]);
+
+  // Subscribe to live incoming / outgoing / active call sessions
+  useEffect(() => {
+    if (!authReady || !uid) {
+      setCallSessions([]);
+      return;
+    }
+    const q = query(
+      collection(db, 'calls'),
+      where('participantIds', 'array-contains', uid),
+      limit(12)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const list = snap.docs
+          .map((d) => d.data() as CallSessionDoc)
+          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        setCallSessions(list);
+      },
+      (err) => console.warn('Calls listener warning:', err)
+    );
+    return unsub;
+  }, [authReady, uid]);
+
+  const activeDmCall = useMemo(
+    () => callSessions.find((c) => c.type === 'dm' && c.status === 'accepted') || null,
+    [callSessions]
+  );
+
+  const incomingCall = useMemo(() => {
+    if (!uid) return null;
+    const now = Date.now();
+    return (
+      callSessions.find((c) => {
+        if (c.calleeId !== uid || c.status !== 'ringing') return false;
+        const createdMs = c.createdAt?.toMillis?.();
+        return !createdMs || now - createdMs < 90_000;
+      }) || null
+    );
+  }, [callSessions, uid]);
+
+  const outgoingCall = useMemo(() => {
+    if (!uid) return null;
+    const now = Date.now();
+    return (
+      callSessions.find((c) => {
+        if (c.callerId !== uid || c.status !== 'ringing') return false;
+        const createdMs = c.createdAt?.toMillis?.();
+        return !createdMs || now - createdMs < 60_000;
+      }) || null
+    );
+  }, [callSessions, uid]);
+
+  // Gentle Web Audio ringtone while ringing
+  useEffect(() => {
+    if (incomingCall && !activeDmCall) {
+      ringtone.start('incoming');
+    } else if (outgoingCall && outgoingCall.type === 'dm' && !activeDmCall) {
+      ringtone.start('outgoing');
+    } else {
+      ringtone.stop();
+    }
+    return () => ringtone.stop();
+  }, [incomingCall, outgoingCall, activeDmCall]);
+
+  // Auto-mark unanswered outgoing ringing call as missed after 45s
+  useEffect(() => {
+    if (!outgoingCall) return;
+    const timer = window.setTimeout(() => {
+      updateCallStatus(outgoingCall.id, 'missed');
+    }, 45_000);
+    return () => window.clearTimeout(timer);
+  }, [outgoingCall?.id]);
 
   // Subscribe to active server doc
   useEffect(() => {
@@ -472,6 +557,13 @@ function MajlisApp() {
     connectedVoice,
     participants: connectedVoiceParticipants,
     onSetScreenSharingFlag: setScreenSharingFlag,
+  });
+
+  const dmCall = useDmCall({
+    uid,
+    activeCall: activeDmCall,
+    muted,
+    deafened,
   });
 
   useEffect(() => {
@@ -838,6 +930,114 @@ function MajlisApp() {
     setActiveView('dm');
   };
 
+  const handleCallFriend = async (target: {
+    uid: string;
+    displayName: string;
+    photoURL: string;
+    threadId: string;
+  }) => {
+    if (!profile) return;
+    if (activeDmCall) {
+      showToast('لديك مكالمة نشطة حالياً.');
+      return;
+    }
+    try {
+      await createCallSession({
+        type: 'dm',
+        caller: profile,
+        callee: {
+          uid: target.uid,
+          displayName: target.displayName,
+          photoURL: target.photoURL,
+        },
+        threadId: target.threadId,
+      });
+    } catch {
+      showToast('تعذر بدء الاتصال، حاول مرة أخرى.');
+    }
+  };
+
+  const handleInviteFriendToVoice = async (
+    target: { uid: string; displayName: string; photoURL: string },
+    invite: {
+      serverId: string;
+      serverName: string;
+      channelId: string;
+      channelName: string;
+      inviteCode?: string;
+    }
+  ) => {
+    if (!profile) return;
+    const threadId = await openOrCreateDmThread(profile, target, dmThreads);
+    await sendDmCallInviteMessage(profile, threadId, invite);
+    await createCallSession({
+      type: 'server_invite',
+      caller: profile,
+      callee: target,
+      threadId,
+      serverId: invite.serverId,
+      serverName: invite.serverName,
+      channelId: invite.channelId,
+      channelName: invite.channelName,
+      inviteCode: invite.inviteCode,
+    });
+    showToast(`تم إرسال دعوة المكالمة إلى ${target.displayName}`);
+  };
+
+  const handleJoinCallInvite = async (invite: {
+    serverId: string;
+    channelId: string;
+    inviteCode?: string;
+  }) => {
+    if (!profile) return;
+    const alreadyJoined = joinedServers.some((s) => s.serverId === invite.serverId);
+    if (!alreadyJoined && invite.inviteCode) {
+      await joinServerByInviteCode(profile, invite.inviteCode);
+    }
+    setActiveServerId(invite.serverId);
+    setActiveChannelId(invite.channelId);
+    setActiveView('server');
+    await handleJoinVoice(invite.serverId, invite.channelId);
+  };
+
+  const handleAcceptIncomingCall = async (call: CallSessionDoc) => {
+    ringtone.stop();
+    await updateCallStatus(call.id, 'accepted');
+    if (call.type === 'server_invite' && call.serverId && call.channelId) {
+      await handleJoinCallInvite({
+        serverId: call.serverId,
+        channelId: call.channelId,
+        inviteCode: call.inviteCode,
+      });
+      return;
+    }
+    if (connectedVoice && profile) {
+      await screenShare.stopScreenShare();
+      screenShare.stopWatching();
+      await leaveVoiceChannel(profile.uid, connectedVoice.serverId, connectedVoice.channelId);
+      setConnectedVoice(null);
+    }
+    if (call.threadId) {
+      setActiveDmThreadId(call.threadId);
+      setActiveView('dm');
+    }
+  };
+
+  const handleDeclineIncomingCall = async (call: CallSessionDoc) => {
+    ringtone.stop();
+    await updateCallStatus(call.id, 'declined');
+  };
+
+  const handleCancelOutgoingCall = async (call: CallSessionDoc) => {
+    ringtone.stop();
+    await updateCallStatus(call.id, 'ended');
+  };
+
+  const handleEndActiveDmCall = async (call: CallSessionDoc) => {
+    ringtone.stop();
+    await updateCallStatus(call.id, 'ended');
+  };
+
   const activeDmThread = useMemo(
     () => dmThreads.find((t) => t.id === activeDmThreadId) || null,
     [dmThreads, activeDmThreadId]
@@ -1090,10 +1290,23 @@ function MajlisApp() {
             thread={activeDmThread}
             messages={dmMessages}
             currentUserId={profile.uid}
+            isCallingThisFriend={
+              Boolean(
+                outgoingCall &&
+                  outgoingCall.type === 'dm' &&
+                  outgoingCall.threadId === activeDmThread.id
+              )
+            }
             onSendMessage={async (content) => {
               if (!activeDmThreadId) return;
               await sendDmMessage(profile, activeDmThreadId, content);
             }}
+            onSendAttachment={async (content, attachment) => {
+              if (!activeDmThreadId) return;
+              await sendDmMessageWithAttachment(profile, activeDmThreadId, content, attachment);
+            }}
+            onCallFriend={handleCallFriend}
+            onJoinCallInvite={handleJoinCallInvite}
           />
         ) : (
           <FriendsHome
@@ -1188,6 +1401,16 @@ function MajlisApp() {
           rcLastEvent={screenShare.rcLastEvent}
           rcReceivedText={screenShare.rcReceivedText}
           onToggleTheaterMode={() => setTheaterMode((v) => !v)}
+          onInviteFriend={() =>
+            setModal({
+              type: 'inviteToCall',
+              serverId: activeServerId,
+              serverName: activeServer?.name || 'سيرفر مجلس',
+              channelId: activeChannel.id,
+              channelName: activeChannel.name,
+              inviteCode: activeServer?.inviteCode,
+            })
+          }
           onJoin={() => handleJoinVoice(activeServerId, activeChannel.id)}
           onLeave={handleLeaveVoice}
           onToggleMute={handleToggleMute}
@@ -1443,6 +1666,50 @@ function MajlisApp() {
           </div>
         </div>
       )}
+
+      {modal?.type === 'inviteToCall' && (
+        <InviteToCallModal
+          open
+          serverName={modal.serverName}
+          channelName={modal.channelName}
+          inviteCode={modal.inviteCode}
+          currentUserId={profile.uid}
+          threads={dmThreads}
+          onClose={() => setModal(null)}
+          onLookupByUsername={findUserByUsername}
+          onInviteFriend={(target) =>
+            handleInviteFriendToVoice(target, {
+              serverId: modal.serverId,
+              serverName: modal.serverName,
+              channelId: modal.channelId,
+              channelName: modal.channelName,
+              inviteCode: modal.inviteCode,
+            })
+          }
+        />
+      )}
+
+      <CallOverlay
+        currentUserId={profile.uid}
+        incomingCall={incomingCall}
+        outgoingCall={outgoingCall}
+        activeDmCall={activeDmCall}
+        dmRemoteStream={dmCall.remoteStream}
+        dmConnectionState={dmCall.connectionState}
+        dmDurationSec={dmCall.durationSec}
+        dmAudioBlocked={dmCall.audioBlocked}
+        dmMicError={dmCall.micError}
+        muted={muted}
+        deafened={deafened}
+        onAcceptIncoming={handleAcceptIncomingCall}
+        onDeclineIncoming={handleDeclineIncomingCall}
+        onCancelOutgoing={handleCancelOutgoingCall}
+        onEndActiveCall={handleEndActiveDmCall}
+        onToggleMute={handleToggleMute}
+        onToggleDeafen={handleToggleDeafen}
+        onAudioBlocked={dmCall.markAudioBlocked}
+        onUnlockAudio={dmCall.clearAudioBlocked}
+      />
     </div>
   );
 }

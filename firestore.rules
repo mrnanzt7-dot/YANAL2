@@ -248,13 +248,71 @@ service cloud.firestore {
 
     function isValidDmMessage(data) {
       return data.keys().hasAll(['id', 'threadId', 'authorId', 'authorName', 'authorAvatar', 'content', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'threadId', 'authorId', 'authorName', 'authorAvatar', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'threadId', 'authorId', 'authorName', 'authorAvatar', 'content',
+          'attachmentId', 'attachmentName', 'attachmentType', 'attachmentSize', 'attachmentKind', 'attachmentChunkCount',
+          'callInviteServerId', 'callInviteServerName', 'callInviteChannelId', 'callInviteChannelName', 'callInviteCode',
+          'createdAt', 'updatedAt'
+        ]) &&
         isValidId(data.id) &&
         isValidDmId(data.threadId) &&
         isValidId(data.authorId) &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 50 &&
         data.authorAvatar is string && data.authorAvatar.size() <= 500 &&
-        data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+        data.content is string && data.content.size() <= 2000 &&
+        (data.content.size() >= 1 || 'attachmentId' in data || 'callInviteChannelId' in data) &&
+        (!('attachmentId' in data) || isValidId(data.attachmentId)) &&
+        (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 160)) &&
+        (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 120)) &&
+        (!('attachmentSize' in data) || (data.attachmentSize is number && data.attachmentSize >= 0 && data.attachmentSize <= 5242880)) &&
+        (!('attachmentKind' in data) || (data.attachmentKind is string && data.attachmentKind in ['image', 'file'])) &&
+        (!('attachmentChunkCount' in data) || (data.attachmentChunkCount is number && data.attachmentChunkCount >= 1 && data.attachmentChunkCount <= 16)) &&
+        (!('callInviteServerId' in data) || (data.callInviteServerId is string && data.callInviteServerId.size() <= 128)) &&
+        (!('callInviteServerName' in data) || (data.callInviteServerName is string && data.callInviteServerName.size() <= 60)) &&
+        (!('callInviteChannelId' in data) || (data.callInviteChannelId is string && data.callInviteChannelId.size() <= 128)) &&
+        (!('callInviteChannelName' in data) || (data.callInviteChannelName is string && data.callInviteChannelName.size() <= 48)) &&
+        (!('callInviteCode' in data) || (data.callInviteCode is string && data.callInviteCode.size() <= 16)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDmAttachmentChunk(data) {
+      return data.keys().hasAll(['id', 'attachmentId', 'threadId', 'index', 'data', 'createdBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'attachmentId', 'threadId', 'index', 'data', 'createdBy', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.attachmentId) &&
+        isValidDmId(data.threadId) &&
+        data.index is number && data.index >= 0 && data.index <= 15 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 260000 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCallSession(data) {
+      return data.keys().hasAll(['id', 'type', 'status', 'callerId', 'callerName', 'callerAvatar', 'calleeId', 'calleeName', 'calleeAvatar', 'participantIds', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'type', 'status', 'callerId', 'callerName', 'callerAvatar',
+          'calleeId', 'calleeName', 'calleeAvatar', 'participantIds',
+          'threadId', 'serverId', 'serverName', 'channelId', 'channelName', 'inviteCode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.type is string && data.type in ['dm', 'server_invite'] &&
+        data.status is string && data.status in ['ringing', 'accepted', 'declined', 'ended', 'missed'] &&
+        isValidId(data.callerId) &&
+        data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 50 &&
+        data.callerAvatar is string && data.callerAvatar.size() <= 500 &&
+        isValidId(data.calleeId) &&
+        data.calleeName is string && data.calleeName.size() >= 1 && data.calleeName.size() <= 50 &&
+        data.calleeAvatar is string && data.calleeAvatar.size() <= 500 &&
+        data.participantIds is list && data.participantIds.size() == 2 &&
+        data.participantIds[0] is string && data.participantIds[1] is string &&
+        (!('threadId' in data) || (data.threadId is string && data.threadId.size() <= 260)) &&
+        (!('serverId' in data) || (data.serverId is string && data.serverId.size() <= 128)) &&
+        (!('serverName' in data) || (data.serverName is string && data.serverName.size() <= 60)) &&
+        (!('channelId' in data) || (data.channelId is string && data.channelId.size() <= 128)) &&
+        (!('channelName' in data) || (data.channelName is string && data.channelName.size() <= 48)) &&
+        (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() <= 16)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -548,6 +606,72 @@ service cloud.firestore {
           isDmParticipant(threadId) &&
           existing().authorId == request.auth.uid;
       }
+
+      // 11b. Direct Message File/Image Attachment Chunks
+      match /attachments/{attachmentId}/chunks/{chunkId} {
+        allow get: if isSignedIn() && isValidDmId(threadId) && isValidId(attachmentId) && isValidId(chunkId) && isDmParticipant(threadId);
+        allow list: if isSignedIn() && isDmParticipant(threadId);
+        allow create: if isSignedIn() && isVerifiedEmail() && isValidDmId(threadId) && isValidId(attachmentId) && isValidId(chunkId) &&
+          isValidDmAttachmentChunk(incoming()) &&
+          isDmParticipant(threadId) &&
+          incoming().id == chunkId &&
+          incoming().attachmentId == attachmentId &&
+          incoming().threadId == threadId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isVerifiedEmail() && isValidDmId(threadId) && isValidId(attachmentId) && isValidId(chunkId) &&
+          isDmParticipant(threadId) &&
+          existing().createdBy == request.auth.uid;
+      }
+
+      // 11c. Ephemeral WebRTC Signaling for 1-on-1 DM Voice Calls
+      match /callSignals/{signalId} {
+        allow get: if isSignedIn() && isValidDmId(threadId) && isValidId(signalId) &&
+          isDmParticipant(threadId) &&
+          (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid);
+        allow list: if isSignedIn() && isDmParticipant(threadId) && resource.data.toUid == request.auth.uid;
+        allow create: if isSignedIn() && isValidDmId(threadId) && isValidId(signalId) &&
+          isValidVoiceSignal(incoming()) &&
+          isDmParticipant(threadId) &&
+          incoming().id == signalId &&
+          incoming().fromUid == request.auth.uid &&
+          incoming().toUid != request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidDmId(threadId) && isValidId(signalId) &&
+          isDmParticipant(threadId) &&
+          (existing().toUid == request.auth.uid || existing().fromUid == request.auth.uid);
+      }
+    }
+
+    // 12. Real-Time Voice Call Ringing & Call Invitations
+    match /calls/{callId} {
+      allow get: if isSignedIn() && isValidId(callId) && (request.auth.uid in existing().participantIds);
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.participantIds);
+      allow create: if isSignedIn() && isVerifiedEmail() && isValidId(callId) &&
+        isValidCallSession(incoming()) &&
+        incoming().id == callId &&
+        incoming().callerId == request.auth.uid &&
+        incoming().callerId != incoming().calleeId &&
+        (incoming().callerId in incoming().participantIds) &&
+        (incoming().calleeId in incoming().participantIds) &&
+        incoming().status == 'ringing' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isVerifiedEmail() && isValidId(callId) &&
+        isValidCallSession(incoming()) &&
+        (request.auth.uid in existing().participantIds) &&
+        incoming().id == existing().id &&
+        incoming().type == existing().type &&
+        incoming().callerId == existing().callerId &&
+        incoming().calleeId == existing().calleeId &&
+        incoming().participantIds == existing().participantIds &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isSignedIn() && isVerifiedEmail() && isValidId(callId) &&
+        (request.auth.uid in existing().participantIds);
     }
   }
 }

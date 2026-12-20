@@ -196,7 +196,7 @@
     },
     "DmMessage": {
       "title": "DmMessage",
-      "description": "Message inside a direct message thread.",
+      "description": "Message inside a direct message thread, with optional file/image attachment or voice call invite.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -204,11 +204,63 @@
         "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "authorName": { "type": "string", "minLength": 1, "maxLength": 50 },
         "authorAvatar": { "type": "string", "maxLength": 500 },
-        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "content": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "attachmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "attachmentName": { "type": "string", "maxLength": 160 },
+        "attachmentType": { "type": "string", "maxLength": 120 },
+        "attachmentSize": { "type": "number" },
+        "attachmentKind": { "type": "string", "enum": ["image", "file"] },
+        "attachmentChunkCount": { "type": "number" },
+        "callInviteServerId": { "type": "string", "maxLength": 128 },
+        "callInviteServerName": { "type": "string", "maxLength": 60 },
+        "callInviteChannelId": { "type": "string", "maxLength": 128 },
+        "callInviteChannelName": { "type": "string", "maxLength": 48 },
+        "callInviteCode": { "type": "string", "maxLength": 16 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "threadId", "authorId", "authorName", "authorAvatar", "content", "createdAt", "updatedAt"]
+    },
+    "DmAttachmentChunk": {
+      "title": "DmAttachmentChunk",
+      "description": "Chunked base64 payload for a file or image sent inside a direct message thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "attachmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "minLength": 1, "maxLength": 260, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 260000 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "attachmentId", "threadId", "index", "data", "createdBy", "createdAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "Real-time voice call ringing session or server voice channel invitation between two users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["dm", "server_invite"] },
+        "status": { "type": "string", "enum": ["ringing", "accepted", "declined", "ended", "missed"] },
+        "callerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "callerName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "callerAvatar": { "type": "string", "maxLength": 500 },
+        "calleeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "calleeName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "calleeAvatar": { "type": "string", "maxLength": 500 },
+        "participantIds": { "type": "array" },
+        "threadId": { "type": "string", "maxLength": 260 },
+        "serverId": { "type": "string", "maxLength": 128 },
+        "serverName": { "type": "string", "maxLength": 60 },
+        "channelId": { "type": "string", "maxLength": 128 },
+        "channelName": { "type": "string", "maxLength": 48 },
+        "inviteCode": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "status", "callerId", "callerName", "callerAvatar", "calleeId", "calleeName", "calleeAvatar", "participantIds", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -263,6 +315,18 @@
     "/dmThreads/{threadId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/DmMessage" },
       "description": "Direct messages inside a thread."
+    },
+    "/dmThreads/{threadId}/attachments/{attachmentId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DmAttachmentChunk" },
+      "description": "Chunked image/file payloads for direct messages."
+    },
+    "/dmThreads/{threadId}/callSignals/{signalId}": {
+      "schema": { "$ref": "#/entities/VoiceSignal" },
+      "description": "Ephemeral WebRTC signaling messages for 1-on-1 DM voice calls."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "Live ringing sessions and voice call invitations."
     }
   }
 }

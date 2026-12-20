@@ -8,6 +8,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -16,6 +17,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  CallStatus,
+  CallType,
   ChannelType,
   DmThreadDoc,
   getDmThreadId,
@@ -32,6 +35,7 @@ import {
   UserStatus,
   VoiceSignalType,
 } from '../types/chat';
+import { PreparedAttachment, splitBase64IntoChunks } from './attachments';
 import { db, handleFirestoreError, OperationType, usernameToHandleKey } from './firebase';
 
 function trimTo(val: string, max: number): string {
@@ -921,3 +925,247 @@ export async function sendDmMessage(
     handleFirestoreError(error, OperationType.CREATE, `dmThreads/${threadId}/messages/${messageId}`);
   }
 }
+
+const attachmentUrlCache = new Map<string, string>();
+
+export function cacheAttachmentDataUrl(attachmentId: string, dataUrl: string): void {
+  attachmentUrlCache.set(attachmentId, dataUrl);
+}
+
+export async function sendDmMessageWithAttachment(
+  profile: UserPublicProfile,
+  threadId: string,
+  content: string,
+  attachment: PreparedAttachment
+): Promise<string> {
+  const clean = trimTo(content, LIMITS.messageContentMax);
+  const attachmentId = makeSafeId('att');
+  const messageId = makeSafeId('dm');
+  const chunks = splitBase64IntoChunks(attachment.base64);
+
+  if (chunks.length === 0 || chunks.length > LIMITS.attachmentMaxChunks) {
+    throw new Error('حجم الملف يتجاوز الحد المسموح به.');
+  }
+
+  try {
+    await Promise.all(
+      chunks.map((chunkData, index) => {
+        const chunkId = `chunk_${index}`;
+        return setDoc(
+          doc(db, 'dmThreads', threadId, 'attachments', attachmentId, 'chunks', chunkId),
+          {
+            id: chunkId,
+            attachmentId,
+            threadId,
+            index,
+            data: chunkData,
+            createdBy: profile.uid,
+            createdAt: serverTimestamp(),
+          }
+        );
+      })
+    );
+
+    const previewLabel = attachment.kind === 'image' ? '📷 صورة' : `📎 ${attachment.name}`;
+    const preview = trimTo(clean || previewLabel, 120);
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'dmThreads', threadId, 'messages', messageId), {
+      id: messageId,
+      threadId,
+      authorId: profile.uid,
+      authorName: profile.displayName,
+      authorAvatar: profile.photoURL,
+      content: clean,
+      attachmentId,
+      attachmentName: trimTo(attachment.name, LIMITS.attachmentNameMax),
+      attachmentType: trimTo(attachment.type, LIMITS.attachmentTypeMax),
+      attachmentSize: attachment.size,
+      attachmentKind: attachment.kind,
+      attachmentChunkCount: chunks.length,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'dmThreads', threadId), {
+      lastMessageText: preview,
+      lastMessageAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+
+    attachmentUrlCache.set(attachmentId, attachment.dataUrl);
+    return attachmentId;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `dmThreads/${threadId}/attachments/${attachmentId}`
+    );
+  }
+}
+
+export async function loadDmAttachmentDataUrl(
+  threadId: string,
+  attachmentId: string,
+  mimeType: string
+): Promise<string> {
+  const cached = attachmentUrlCache.get(attachmentId);
+  if (cached) return cached;
+
+  try {
+    const q = query(
+      collection(db, 'dmThreads', threadId, 'attachments', attachmentId, 'chunks'),
+      orderBy('index', 'asc'),
+      limit(LIMITS.attachmentMaxChunks)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      throw new Error('لم يتم العثور على بيانات المرفق.');
+    }
+    const base64 = snap.docs
+      .map((d) => String(d.data().data || ''))
+      .join('');
+    const safeMime = mimeType || 'application/octet-stream';
+    const dataUrl = `data:${safeMime};base64,${base64}`;
+    attachmentUrlCache.set(attachmentId, dataUrl);
+    return dataUrl;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.LIST,
+      `dmThreads/${threadId}/attachments/${attachmentId}/chunks`
+    );
+  }
+}
+
+export async function sendDmCallInviteMessage(
+  profile: UserPublicProfile,
+  threadId: string,
+  invite: {
+    serverId: string;
+    serverName: string;
+    channelId: string;
+    channelName: string;
+    inviteCode?: string;
+  }
+): Promise<void> {
+  const messageId = makeSafeId('dm');
+  const content = `دعوة للانضمام إلى المكالمة الصوتية «${invite.channelName}»`;
+  const payload: Record<string, unknown> = {
+    id: messageId,
+    threadId,
+    authorId: profile.uid,
+    authorName: profile.displayName,
+    authorAvatar: profile.photoURL,
+    content: trimTo(content, LIMITS.messageContentMax),
+    callInviteServerId: trimTo(invite.serverId, 128),
+    callInviteServerName: trimTo(invite.serverName, 60),
+    callInviteChannelId: trimTo(invite.channelId, 128),
+    callInviteChannelName: trimTo(invite.channelName, 48),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (invite.inviteCode) {
+    payload.callInviteCode = trimTo(invite.inviteCode, 16);
+  }
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'dmThreads', threadId, 'messages', messageId), payload);
+    batch.update(doc(db, 'dmThreads', threadId), {
+      lastMessageText: trimTo(`📞 ${content}`, 120),
+      lastMessageAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `dmThreads/${threadId}/messages/${messageId}`);
+  }
+}
+
+export async function createCallSession(params: {
+  type: CallType;
+  caller: UserPublicProfile;
+  callee: { uid: string; displayName: string; photoURL: string };
+  threadId?: string;
+  serverId?: string;
+  serverName?: string;
+  channelId?: string;
+  channelName?: string;
+  inviteCode?: string;
+}): Promise<string> {
+  const callId = makeSafeId('call');
+  const payload: Record<string, unknown> = {
+    id: callId,
+    type: params.type,
+    status: 'ringing',
+    callerId: params.caller.uid,
+    callerName: trimTo(params.caller.displayName, LIMITS.displayNameMax),
+    callerAvatar: trimTo(params.caller.photoURL, LIMITS.photoURLMax),
+    calleeId: params.callee.uid,
+    calleeName: trimTo(params.callee.displayName, LIMITS.displayNameMax),
+    calleeAvatar: trimTo(params.callee.photoURL, LIMITS.photoURLMax),
+    participantIds: [params.caller.uid, params.callee.uid],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (params.threadId) payload.threadId = trimTo(params.threadId, 260);
+  if (params.serverId) payload.serverId = trimTo(params.serverId, 128);
+  if (params.serverName) payload.serverName = trimTo(params.serverName, 60);
+  if (params.channelId) payload.channelId = trimTo(params.channelId, 128);
+  if (params.channelName) payload.channelName = trimTo(params.channelName, 48);
+  if (params.inviteCode) payload.inviteCode = trimTo(params.inviteCode, 16);
+
+  try {
+    await setDoc(doc(db, 'calls', callId), payload);
+    return callId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `calls/${callId}`);
+  }
+}
+
+export async function updateCallStatus(callId: string, status: CallStatus): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'calls', callId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.warn('Call status update skipped:', error);
+  }
+}
+
+export async function sendDmCallSignal(
+  threadId: string,
+  signal: {
+    fromUid: string;
+    toUid: string;
+    streamSessionId: string;
+    type: VoiceSignalType;
+    payload: string;
+  }
+): Promise<void> {
+  const signalId = makeSafeId('dmsig');
+  try {
+    await setDoc(doc(db, 'dmThreads', threadId, 'callSignals', signalId), {
+      id: signalId,
+      fromUid: signal.fromUid,
+      toUid: signal.toUid,
+      streamSessionId: signal.streamSessionId,
+      type: signal.type,
+      payload: signal.payload.slice(0, 20000),
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.warn('DM call signal send skipped:', error);
+  }
+}
+
+export async function deleteDmCallSignal(threadId: string, signalId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'dmThreads', threadId, 'callSignals', signalId));
+  } catch {
+    // Best-effort cleanup of ephemeral signaling documents
+  }
+}
+

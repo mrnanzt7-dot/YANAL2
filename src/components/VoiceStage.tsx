@@ -23,6 +23,7 @@ import {
   SendHorizontal,
   ShieldAlert,
   SlidersHorizontal,
+  UserPlus,
   Volume2,
   VolumeX,
   X,
@@ -75,6 +76,7 @@ interface VoiceStageProps {
   rcLastEvent: { id: number; label: string } | null;
   rcReceivedText: string | null;
   onToggleTheaterMode: () => void;
+  onInviteFriend?: () => void;
   onJoin: () => void;
   onLeave: () => void;
   onToggleMute: () => void;
@@ -138,6 +140,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   rcLastEvent,
   rcReceivedText,
   onToggleTheaterMode,
+  onInviteFriend,
   onJoin,
   onLeave,
   onToggleMute,
@@ -397,7 +400,19 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
+          {onInviteFriend && (
+            <button
+              type="button"
+              onClick={onInviteFriend}
+              title="دعوة صديق للمكالمة"
+              aria-label="دعوة صديق للمكالمة"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[#5865f2] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#4752c4] whitespace-nowrap"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>دعوة صديق</span>
+            </button>
+          )}
           {isStageActive && (
             <button
               onClick={onToggleTheaterMode}
