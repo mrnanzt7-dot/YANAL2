@@ -2,7 +2,6 @@ import React from 'react';
 import {
   CheckCircle2,
   Download,
-  FolderArchive,
   MonitorDown,
   Smartphone,
   X,
@@ -153,28 +152,6 @@ export const DownloadAppModal: React.FC<DownloadAppModalProps> = ({ onClose }) =
             </p>
           )}
         </div>
-
-        {/* Full Project Source ZIP */}
-        <a
-          href="/downloads/majlis-project.zip"
-          download="majlis-project.zip"
-          className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#0f1219] p-3.5 transition-colors hover:border-[#6366f1]/40 hover:bg-[#181d2b]"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#cbd5e1]">
-              <FolderArchive className="h-4.5 w-4.5" />
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-xs font-bold text-white">ملفات المشروع كاملة (ZIP)</div>
-              <div dir="ltr" className="text-right text-[11px] text-[#8b95ad]">
-                majlis-project.zip · 3.3 MB
-              </div>
-            </div>
-          </div>
-          <span className="shrink-0 rounded-lg bg-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white">
-            تنزيل
-          </span>
-        </a>
       </div>
     </div>
   );
