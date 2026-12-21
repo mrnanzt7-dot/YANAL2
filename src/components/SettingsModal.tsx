@@ -24,6 +24,7 @@ import {
   Send,
   Shield,
   Sparkles,
+  Ticket,
   Trash2,
   User,
   Volume2,
@@ -97,6 +98,7 @@ interface SettingsModalProps {
   threads: DmThreadDoc[];
   joinedServerCount: number;
   initialTab?: SettingsTabId;
+  onOpenCoupons?: () => void;
   onClose: () => void;
   onSaveProfile: (updates: {
     displayName: string;
@@ -158,6 +160,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   threads,
   joinedServerCount,
   initialTab = 'account',
+  onOpenCoupons,
   onClose,
   onSaveProfile,
   onEquipShopItem,
@@ -982,6 +985,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   الهدايا التي كسبتها من المهام — يمكنك تفعيلها لنفسك أو إرسالها لصديق كبطاقة هدية في الرسائل الخاصة!
                 </p>
               </div>
+
+              {onOpenCoupons && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300">
+                      <Ticket className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-white">لديك رمز كوبون هدية؟</div>
+                      <div className="text-xs text-[#cbd5e1]">
+                        أدخل الرمز الآن لتحصل على كوينز أو نيترو أو عناصر متجر فوراً.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onOpenCoupons}
+                    className="rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-bold text-[#121214] hover:bg-amber-400"
+                  >
+                    تفعيل كوبون
+                  </button>
+                </div>
+              )}
 
               {inventoryGifts.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/[0.12] bg-[#1b1c20] p-8 text-center">

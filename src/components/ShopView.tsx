@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Store,
+  Ticket,
   Wand2,
   X,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ interface ShopViewProps {
   cosmetics: EquippedCosmetics;
   isSiteOwner?: boolean;
   onOpenGiveCoins?: () => void;
+  onOpenCoupons?: () => void;
   onBuyShopItem: (itemId: string) => Promise<void>;
   onEquipShopItem: (itemId: string, category: ShopCategory, variant?: string) => Promise<void>;
   onUnequipCosmetic: (kind: 'decoration' | 'nameplate' | 'effect') => void;
@@ -141,6 +143,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
   cosmetics,
   isSiteOwner = false,
   onOpenGiveCoins,
+  onOpenCoupons,
   onBuyShopItem,
   onEquipShopItem,
   onUnequipCosmetic,
@@ -621,6 +624,19 @@ export const ShopView: React.FC<ShopViewProps> = ({
             >
               <Coins className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">كوينز / نيترو</span>
+            </button>
+          )}
+
+          {/* Coupons button for everyone */}
+          {onOpenCoupons && (
+            <button
+              type="button"
+              onClick={onOpenCoupons}
+              title="تفعيل كوبون هدية"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-purple-400/35 bg-purple-500/15 px-2.5 text-xs font-bold text-purple-200 transition-colors hover:bg-purple-500 hover:text-white"
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">كوبون</span>
             </button>
           )}
 

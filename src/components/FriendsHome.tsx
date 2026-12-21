@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  Ticket,
   Trash2,
   Trophy,
   Unlock,
@@ -67,6 +68,7 @@ interface FriendsHomeProps {
   onGrantNitro: (targetUid: string, active: boolean, durationMs: number) => Promise<void>;
   onDeleteNitroGrant?: (targetUid: string) => Promise<void>;
   onOpenGiveCoins?: () => void;
+  onOpenCoupons?: (tab?: 'redeem' | 'manage') => void;
   onOpenShop: () => void;
 }
 
@@ -91,6 +93,7 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
   onGrantNitro,
   onDeleteNitroGrant,
   onOpenGiveCoins,
+  onOpenCoupons,
   onOpenShop,
 }) => {
   const { siteAdminUid, siteAdminLabel } = useSiteAdmin();
@@ -283,16 +286,28 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
                       لوحة تحكم صاحب الموقع (منح وإيقاف النيترو)
                     </h3>
                   </div>
-                  {onOpenGiveCoins && (
-                    <button
-                      type="button"
-                      onClick={onOpenGiveCoins}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-[#121214] transition-colors hover:bg-amber-400"
-                    >
-                      <Coins className="h-3.5 w-3.5" />
-                      <span>إدارة الكوينز والنيترو</span>
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onOpenCoupons && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCoupons('manage')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-purple-400/40 bg-purple-500/20 px-3 py-1.5 text-xs font-bold text-purple-200 transition-colors hover:bg-purple-500 hover:text-white"
+                      >
+                        <Ticket className="h-3.5 w-3.5" />
+                        <span>إدارة الكوبونات</span>
+                      </button>
+                    )}
+                    {onOpenGiveCoins && (
+                      <button
+                        type="button"
+                        onClick={onOpenGiveCoins}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-[#121214] transition-colors hover:bg-amber-400"
+                      >
+                        <Coins className="h-3.5 w-3.5" />
+                        <span>إدارة الكوينز والنيترو</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <p className="mb-4 text-xs text-[#949ba4]">
                   أنت فقط من يستطيع منح أو سحب الكوينز والنيترو (بما فيه النيترو المؤقت من المهام أو الهدايا) من أي عضو في الموقع.
@@ -443,6 +458,7 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
         cosmetics={cosmetics}
         isSiteOwner={isSiteOwner}
         onOpenGiveCoins={onOpenGiveCoins}
+        onOpenCoupons={onOpenCoupons ? () => onOpenCoupons(isSiteOwner ? 'manage' : 'redeem') : undefined}
         onBuyShopItem={onBuyShopItem}
         onEquipShopItem={onEquipShopItem}
         onUnequipCosmetic={onUnequipCosmetic}
