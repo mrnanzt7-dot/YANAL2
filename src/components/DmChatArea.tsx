@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  CheckCircle2,
+  Coins,
   Download,
   FileText,
+  Gift,
   Image as ImageIcon,
   Loader2,
   MessageCircle,
@@ -9,11 +12,13 @@ import {
   PhoneCall,
   SendHorizontal,
   SmilePlus,
+  Sparkles,
   Volume2,
   X,
 } from 'lucide-react';
 import { formatFileSize, prepareAttachmentFile, PreparedAttachment } from '../lib/attachments';
 import { loadDmAttachmentDataUrl } from '../lib/firestoreActions';
+import { getGiftMeta, GiftKind, loadClaimedGiftCodes, parseGiftToken } from '../lib/preferences';
 import { containsExternalEmoji, stripExternalEmojis } from '../lib/shopCatalog';
 import { DmMessageDoc, DmThreadDoc, formatMessageTime, LIMITS } from '../types/chat';
 import { Avatar } from './Avatar';
@@ -41,6 +46,8 @@ interface DmChatAreaProps {
   ownedItems?: string[];
   themeClass?: string;
   onOpenShop?: () => void;
+  enterToSend?: boolean;
+  onClaimGift?: (kind: GiftKind, code: string) => Promise<void>;
 }
 
 interface AttachmentViewProps {
@@ -156,6 +163,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   ownedItems = ['emoji_hi'],
   themeClass = 'bg-[#1a1a1e]',
   onOpenShop,
+  enterToSend = true,
+  onClaimGift,
 }) => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -165,6 +174,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   const [dragging, setDragging] = useState(false);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [claimedCodes, setClaimedCodes] = useState<string[]>(() => loadClaimedGiftCodes(currentUserId));
+  const [claimingCode, setClaimingCode] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -341,10 +352,16 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
         </div>
 
         <div className="space-y-3">
-          {messages.map((msg) => (
+          {messages.map((msg) => {
+            const gift = msg.content ? parseGiftToken(msg.content) : null;
+            const giftMeta = gift ? getGiftMeta(gift.kind) : null;
+            const isGiftMine = msg.authorId === currentUserId;
+            const isGiftClaimed = gift ? claimedCodes.includes(gift.code) : false;
+
+            return (
             <div
               key={msg.id}
-              className="animate-message-in flex items-start gap-3 rounded-xl px-2 py-1 hover:bg-[#242429]/60"
+              className="chat-msg-row animate-message-in flex items-start gap-3 rounded-xl px-2 py-1 hover:bg-[#242429]/60"
             >
               <Avatar src={msg.authorAvatar} name={msg.authorName} size="md" className="mt-0.5" />
               <div className="min-w-0 flex-1">
@@ -357,6 +374,59 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
 
                 {msg.content && (
                   <MessageContent text={msg.content} />
+                )}
+
+                {gift && giftMeta && (
+                  <div className="mt-2 flex max-w-sm items-center justify-between gap-3 rounded-2xl border border-[#a855f7]/35 bg-gradient-to-l from-[#3b1d5a]/80 to-[#202024] p-3.5 shadow-lg">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#a855f7]/25 text-[#e9d5ff]">
+                        {gift.kind === 'coins50' ? (
+                          <Coins className="h-5 w-5 text-[#fbbf24]" />
+                        ) : (
+                          <Sparkles className="h-5 w-5" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#d8b4fe]">
+                          <Gift className="h-3 w-3" />
+                          <span>هدية من مجلس</span>
+                        </div>
+                        <div className="truncate text-sm font-bold text-white">{giftMeta.title}</div>
+                        <div className="truncate text-[11px] text-[#cbd5e1]">{giftMeta.subtitle}</div>
+                      </div>
+                    </div>
+
+                    {isGiftMine ? (
+                      <span className="shrink-0 rounded-lg bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#e2e8f0]">
+                        تم الإرسال
+                      </span>
+                    ) : isGiftClaimed ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#23a55a]/20 px-2.5 py-1.5 text-[11px] font-bold text-[#6ee7b7]">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>مستلمة</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!onClaimGift || claimingCode === gift.code}
+                        onClick={async () => {
+                          if (!onClaimGift) return;
+                          setClaimingCode(gift.code);
+                          try {
+                            await onClaimGift(gift.kind, gift.code);
+                            setClaimedCodes((prev) =>
+                              prev.includes(gift.code) ? prev : [...prev, gift.code]
+                            );
+                          } finally {
+                            setClaimingCode(null);
+                          }
+                        }}
+                        className="shrink-0 rounded-lg bg-[#23a55a] px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#1d8e4c] disabled:opacity-50"
+                      >
+                        {claimingCode === gift.code ? '...' : 'استلام الهدية'}
+                      </button>
+                    )}
+                  </div>
                 )}
 
                 {msg.attachmentId && (
@@ -398,7 +468,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
           <div ref={bottomRef} />
         </div>
       </div>
@@ -512,12 +583,15 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
             rows={1}
             placeholder={`مراسلة @${otherName}`}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (enterToSend && e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit();
+              } else if (!enterToSend && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 handleSubmit();
               }
             }}
-            className="max-h-32 flex-1 resize-none bg-transparent py-1.5 text-[14.5px] leading-relaxed text-[#f1f5f9] placeholder-[#64748b] outline-none"
+            className="chat-msg-text max-h-32 flex-1 resize-none bg-transparent py-1.5 leading-relaxed text-[#f1f5f9] placeholder-[#64748b] outline-none"
           />
 
           <button

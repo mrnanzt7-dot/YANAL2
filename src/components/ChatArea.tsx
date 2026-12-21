@@ -331,7 +331,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               return (
                 <div
                   key={msg.id}
-                  className={`group animate-message-in relative rounded-xl px-2.5 py-1 transition-colors hover:bg-[#181d2a] ${
+                  className={`chat-msg-row group animate-message-in relative rounded-xl px-2.5 py-1 transition-colors hover:bg-[#181d2a] ${
                     isGrouped ? 'pt-0.5' : 'mt-3 pt-1.5'
                   } ${msg.pinned ? 'bg-[#5865f2]/[0.08] ring-1 ring-[#5865f2]/20' : ''}`}
                 >

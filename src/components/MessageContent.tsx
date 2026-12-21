@@ -56,10 +56,11 @@ export const MajlisEmojiGlyph: React.FC<{ id: string; className?: string }> = ({
 
 export const MessageContent: React.FC<{ text: string; className?: string }> = ({
   text,
-  className = 'whitespace-pre-wrap break-words text-[14.5px] leading-[1.6] text-[#e2e8f0]',
+  className = 'chat-msg-text whitespace-pre-wrap break-words leading-[1.6] text-[#e2e8f0]',
 }) => {
-  if (!text) return null;
-  const parts = text.split(/(\[majlis:[a-z0-9_]+\])/gi);
+  const cleaned = text ? text.replace(/\[majlis:gift:(nitro5|nitro10|coins50):[a-zA-Z0-9_-]{4,24}\]/gi, '').trim() : '';
+  if (!cleaned) return null;
+  const parts = cleaned.split(/(\[majlis:[a-z0-9_]+\])/gi);
 
   return (
     <p className={className}>

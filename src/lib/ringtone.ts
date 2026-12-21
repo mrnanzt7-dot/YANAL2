@@ -2,6 +2,8 @@ class RingtoneController {
   private ctx: AudioContext | null = null;
   private timer: number | null = null;
   private mode: 'incoming' | 'outgoing' | null = null;
+  private enabled = true;
+  private volumeScale = 0.75; // 0..1
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -18,14 +20,26 @@ class RingtoneController {
     return this.ctx;
   }
 
-  private playPulse(freqs: number[], durationSec: number, volume: number) {
+  public configure(opts: { enabled?: boolean; volumePercent?: number }) {
+    if (typeof opts.enabled === 'boolean') {
+      this.enabled = opts.enabled;
+      if (!opts.enabled) this.stop();
+    }
+    if (typeof opts.volumePercent === 'number') {
+      this.volumeScale = Math.max(0, Math.min(1, opts.volumePercent / 100));
+    }
+  }
+
+  private playPulse(freqs: number[], durationSec: number, baseVolume: number) {
+    if (!this.enabled || this.volumeScale <= 0) return;
     const ctx = this.ensureContext();
     if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime;
+    const vol = Math.max(0.0005, baseVolume * this.volumeScale);
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.0001, now);
-    master.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+    master.gain.exponentialRampToValueAtTime(vol, now + 0.03);
     master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
     master.connect(ctx.destination);
 
@@ -39,21 +53,33 @@ class RingtoneController {
     });
   }
 
+  public playMessageChime() {
+    this.playPulse([587.33, 880], 0.14, 0.04);
+  }
+
+  public playTestTone() {
+    this.playPulse([523.25, 659.25], 0.25, 0.08);
+    window.setTimeout(() => {
+      this.playPulse([659.25, 783.99], 0.28, 0.08);
+    }, 260);
+  }
+
   public start(mode: 'incoming' | 'outgoing') {
+    if (!this.enabled) return;
     if (this.mode === mode) return;
     this.stop();
     this.mode = mode;
 
     const ringOnce = () => {
       if (this.mode === 'incoming') {
-        this.playPulse([523.25, 659.25], 0.35, 0.08);
+        this.playPulse([523.25, 659.25], 0.35, 0.09);
         window.setTimeout(() => {
           if (this.mode === 'incoming') {
-            this.playPulse([659.25, 783.99], 0.4, 0.08);
+            this.playPulse([659.25, 783.99], 0.4, 0.09);
           }
         }, 420);
       } else if (this.mode === 'outgoing') {
-        this.playPulse([440, 480], 0.9, 0.045);
+        this.playPulse([440, 480], 0.9, 0.05);
       }
     };
 
@@ -71,3 +97,28 @@ class RingtoneController {
 }
 
 export const ringtone = new RingtoneController();
+
+export function sendDesktopNotification(
+  title: string,
+  body: string,
+  opts?: { tag?: string; onClick?: () => void }
+): void {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, {
+      body,
+      tag: opts?.tag,
+      icon: '/pwa-192x192.png',
+    });
+    if (opts?.onClick) {
+      n.onclick = () => {
+        window.focus();
+        opts.onClick?.();
+        n.close();
+      };
+    }
+  } catch {
+    // Ignore blocked notification errors in embedded iframes
+  }
+}

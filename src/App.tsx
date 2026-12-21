@@ -20,11 +20,12 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { HelpCircle, Inbox, Link2, MessageCircle, Plus, Sparkles, Store, Trophy, UserPlus, Users } from 'lucide-react';
+import { Compass, HelpCircle, Inbox, Link2, MessageCircle, Plus, Sparkles, Store, Trophy, UserPlus, Users } from 'lucide-react';
 import { AuthScreen } from './components/AuthScreen';
 import { CallOverlay } from './components/CallOverlay';
 import { ChannelSidebar } from './components/ChannelSidebar';
 import { ChatArea } from './components/ChatArea';
+import { DiscoverView } from './components/DiscoverView';
 import { DmChatArea } from './components/DmChatArea';
 import { DmSidebar, HomeSection } from './components/DmSidebar';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -38,11 +39,11 @@ import {
   FindUserModal,
   InviteFriendsModal,
   JoinInviteModal,
-  ProfileSettingsModal,
   ServerSettingsModal,
 } from './components/Modals';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ServerRail } from './components/ServerRail';
+import { SettingsModal } from './components/SettingsModal';
 import { UpdatePrompt } from './components/UpdatePrompt';
 import { VoiceStage } from './components/VoiceStage';
 import { useDmCall } from './hooks/useDmCall';
@@ -91,7 +92,25 @@ import {
   updateUserProfileAndStatus,
   updateVoiceState,
 } from './lib/firestoreActions';
-import { ringtone } from './lib/ringtone';
+import { getLanguageDir, tr } from './lib/i18n';
+import {
+  AppPreferences,
+  applyPreferencesToDocument,
+  createGiftToken,
+  DEFAULT_COSMETICS,
+  EquippedCosmetics,
+  getGiftMeta,
+  GiftKind,
+  InventoryGift,
+  loadEquippedCosmetics,
+  loadGiftInventory,
+  loadPreferences,
+  markGiftCodeClaimed,
+  saveEquippedCosmetics,
+  saveGiftInventory,
+  savePreferences,
+} from './lib/preferences';
+import { ringtone, sendDesktopNotification } from './lib/ringtone';
 import {
   defaultUserRewards,
   isNitroActive,
@@ -185,7 +204,7 @@ function MajlisApp() {
 
   const [joinedServers, setJoinedServers] = useState<JoinedServerRef[]>([]);
   const [joinedLoaded, setJoinedLoaded] = useState(false);
-  const [activeView, setActiveView] = useState<'dm' | 'server'>('dm');
+  const [activeView, setActiveView] = useState<'dm' | 'server' | 'discover'>('dm');
   const [homeSection, setHomeSection] = useState<HomeSection>('friends');
   const [activeServerId, setActiveServerId] = useState<string | null>(null);
   const [activeServer, setActiveServer] = useState<ServerDoc | null>(null);
@@ -220,14 +239,38 @@ function MajlisApp() {
 
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState<AppPreferences>(() => loadPreferences());
+  const [inventoryGifts, setInventoryGifts] = useState<InventoryGift[]>([]);
+  const [cosmetics, setCosmetics] = useState<EquippedCosmetics>(DEFAULT_COSMETICS);
 
-  // Refs for Web Audio microphone analysis & Phone Auth
+  // Refs for Web Audio microphone analysis, notifications & Phone Auth
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastSpeakingWriteRef = useRef<{ val: boolean; ts: number }>({ val: false, ts: 0 });
   const registeringRef = useRef(false);
   const recaptchaVerifierRef = useRef<RecaptchaVerifier | null>(null);
   const confirmationResultRef = useRef<ConfirmationResult | null>(null);
+  const lastNotifiedCallIdRef = useRef<string | null>(null);
+  const dmThreadsInitRef = useRef(false);
+  const dmLastTsMapRef = useRef<Record<string, number>>({});
+  const activeDmThreadIdRef = useRef<string | null>(null);
+  const prefsRef = useRef<AppPreferences>(prefs);
+  const cosmeticsRef = useRef<EquippedCosmetics>(cosmetics);
+
+  useEffect(() => {
+    prefsRef.current = prefs;
+    savePreferences(prefs);
+    applyPreferencesToDocument(prefs);
+    ringtone.configure({ enabled: prefs.ringtoneEnabled, volumePercent: prefs.ringtoneVolume });
+  }, [prefs]);
+
+  useEffect(() => {
+    activeDmThreadIdRef.current = activeDmThreadId;
+  }, [activeDmThreadId]);
+
+  const handleUpdatePrefs = useCallback((patch: Partial<AppPreferences>) => {
+    setPrefs((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -298,7 +341,23 @@ function MajlisApp() {
     return unsub;
   }, [authReady, uid]);
 
-  // Subscribe to DM threads
+  // Load gift inventory & equipped cosmetics whenever user changes
+  useEffect(() => {
+    if (!uid) {
+      setInventoryGifts([]);
+      cosmeticsRef.current = DEFAULT_COSMETICS;
+      setCosmetics(DEFAULT_COSMETICS);
+      dmThreadsInitRef.current = false;
+      dmLastTsMapRef.current = {};
+      return;
+    }
+    setInventoryGifts(loadGiftInventory(uid));
+    const loadedCosmetics = loadEquippedCosmetics(uid);
+    cosmeticsRef.current = loadedCosmetics;
+    setCosmetics(loadedCosmetics);
+  }, [uid]);
+
+  // Subscribe to DM threads (+ desktop notifications / chime on newly arriving messages)
   useEffect(() => {
     if (!authReady || !uid) return;
     const q = query(
@@ -313,6 +372,46 @@ function MajlisApp() {
           .map((d) => d.data() as DmThreadDoc)
           .sort((a, b) => (b.lastMessageAt?.toMillis?.() || 0) - (a.lastMessageAt?.toMillis?.() || 0));
         setDmThreads(list);
+
+        if (!dmThreadsInitRef.current) {
+          const seed: Record<string, number> = {};
+          list.forEach((t) => {
+            seed[t.id] = t.lastMessageAt?.toMillis?.() || 0;
+          });
+          dmLastTsMapRef.current = seed;
+          dmThreadsInitRef.current = true;
+          return;
+        }
+
+        const p = prefsRef.current;
+        for (const t of list) {
+          const ts = t.lastMessageAt?.toMillis?.() || 0;
+          const prevTs = dmLastTsMapRef.current[t.id] || 0;
+          if (ts > prevTs) {
+            dmLastTsMapRef.current[t.id] = ts;
+            const viewingThis =
+              activeDmThreadIdRef.current === t.id &&
+              typeof document !== 'undefined' &&
+              !document.hidden;
+            if (!viewingThis && p.dmNotifications) {
+              if (p.messageSoundEnabled) ringtone.playMessageChime();
+              if (p.desktopNotifications) {
+                const isA = t.userAId === uid;
+                const senderName = isA ? t.userBName : t.userAName;
+                const body = t.lastMessageText?.includes('[majlis:gift:')
+                  ? 'أرسل لك هدية داخل مجلس!'
+                  : t.lastMessageText || 'رسالة جديدة';
+                sendDesktopNotification(senderName, body, {
+                  tag: `dm-${t.id}`,
+                  onClick: () => {
+                    setActiveView('dm');
+                    setActiveDmThreadId(t.id);
+                  },
+                });
+              }
+            }
+          }
+        }
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'dmThreads')
     );
@@ -388,14 +487,27 @@ function MajlisApp() {
     );
   }, [callSessions, uid]);
 
-  // Gentle Web Audio ringtone while ringing
+  // Gentle Web Audio ringtone + desktop notification while ringing
   useEffect(() => {
     if (incomingCall && !activeDmCall) {
       ringtone.start('incoming');
+      if (lastNotifiedCallIdRef.current !== incomingCall.id) {
+        lastNotifiedCallIdRef.current = incomingCall.id;
+        if (prefsRef.current.callNotifications && prefsRef.current.desktopNotifications) {
+          sendDesktopNotification(
+            incomingCall.callerName || 'مكالمة واردة',
+            incomingCall.type === 'server_invite'
+              ? `يدعوك للانضمام إلى ${incomingCall.channelName || 'غرفة صوتية'}`
+              : 'يتصل بك الآن في مجلس...',
+            { tag: `call-${incomingCall.id}` }
+          );
+        }
+      }
     } else if (outgoingCall && outgoingCall.type === 'dm' && !activeDmCall) {
       ringtone.start('outgoing');
     } else {
       ringtone.stop();
+      if (!incomingCall) lastNotifiedCallIdRef.current = null;
     }
     return () => ringtone.stop();
   }, [incomingCall, outgoingCall, activeDmCall]);
@@ -1020,6 +1132,44 @@ function MajlisApp() {
     }
   };
 
+  // Global keyboard shortcuts (Ctrl+K, Ctrl+Shift+M, Ctrl+Shift+D, Alt+S, Esc)
+  useEffect(() => {
+    if (!profile) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setModal({ type: 'findUser' });
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        handleToggleMute();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        handleToggleDeafen();
+        return;
+      }
+      if (e.altKey && e.key.toLowerCase() === 's' && !isTyping) {
+        e.preventDefault();
+        setModal({ type: 'profileSettings' });
+        return;
+      }
+      if (e.key === 'Escape' && modal && modal.type !== 'profileSettings') {
+        setModal(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [profile, modal, muted, deafened, connectedVoice]);
+
   const handleCreateServer = async (input: {
     name: string;
     description: string;
@@ -1131,27 +1281,77 @@ function MajlisApp() {
       showToast('رصيدك من الكوينز غير كافٍ — أنجز المهام لتحصل على المزيد!');
       return;
     }
+    const grants = [itemId, ...(item.bundleItems || [])];
+    const mergedOwned = Array.from(new Set([...rewards.ownedItems, ...grants])).slice(0, 60);
     const next: UserRewardsDoc = {
       ...rewards,
       coins: rewards.coins - item.price,
-      ownedItems: [...rewards.ownedItems, itemId],
+      ownedItems: mergedOwned,
     };
     setRewards(next);
     await saveUserRewards(next);
     showToast(`تم شراء «${item.name}» بنجاح!`);
   };
 
-  const handleEquipShopItem = async (itemId: string, category: ShopCategory) => {
+  const handleEquipShopItem = async (itemId: string, category: ShopCategory, variant?: string) => {
     if (!uid) return;
-    const next: UserRewardsDoc = {
-      ...rewards,
-      equippedTheme: category === 'theme' ? itemId : rewards.equippedTheme,
-      equippedBadge: category === 'badge' ? itemId : rewards.equippedBadge,
-    };
-    setRewards(next);
-    await saveUserRewards(next);
-    showToast('تم التفعيل بنجاح!');
+    if (category === 'theme' || category === 'badge') {
+      const next: UserRewardsDoc = {
+        ...rewards,
+        equippedTheme: category === 'theme' ? itemId : rewards.equippedTheme,
+        equippedBadge: category === 'badge' ? itemId : rewards.equippedBadge,
+      };
+      setRewards(next);
+      await saveUserRewards(next);
+      showToast('تم التفعيل بنجاح!');
+      return;
+    }
+
+    let nextCosmetics: EquippedCosmetics = { ...cosmeticsRef.current };
+    if (category === 'decoration') {
+      nextCosmetics.decorationId = itemId;
+      nextCosmetics.decorationVariant = variant || '';
+    } else if (category === 'nameplate') {
+      nextCosmetics.nameplateId = itemId;
+    } else if (category === 'effect') {
+      nextCosmetics.effectId = itemId;
+    } else if (category === 'bundle') {
+      const bundle = SHOP_ITEMS.find((i) => i.id === itemId);
+      for (const pieceId of bundle?.bundleItems || []) {
+        if (pieceId.startsWith('deco_')) {
+          nextCosmetics.decorationId = pieceId;
+          nextCosmetics.decorationVariant = '';
+        } else if (pieceId.startsWith('plate_')) {
+          nextCosmetics.nameplateId = pieceId;
+        } else if (pieceId.startsWith('effect_')) {
+          nextCosmetics.effectId = pieceId;
+        }
+      }
+    }
+    cosmeticsRef.current = nextCosmetics;
+    setCosmetics(nextCosmetics);
+    saveEquippedCosmetics(uid, nextCosmetics);
+    showToast('تم لبس الزينة وتفعيلها بنجاح!');
   };
+
+  const handleUnequipCosmetic = (kind: 'decoration' | 'nameplate' | 'effect') => {
+    if (!uid) return;
+    const nextCosmetics: EquippedCosmetics = {
+      ...cosmeticsRef.current,
+      ...(kind === 'decoration' ? { decorationId: '', decorationVariant: '' } : {}),
+      ...(kind === 'nameplate' ? { nameplateId: '' } : {}),
+      ...(kind === 'effect' ? { effectId: '' } : {}),
+    };
+    cosmeticsRef.current = nextCosmetics;
+    setCosmetics(nextCosmetics);
+    saveEquippedCosmetics(uid, nextCosmetics);
+    showToast('تمت إزالة الزينة.');
+  };
+
+  const equippedNameplateBgClass = useMemo(
+    () => SHOP_ITEMS.find((i) => i.id === cosmetics.nameplateId)?.previewBg || '',
+    [cosmetics.nameplateId]
+  );
 
   const handleClaimQuest = async (questId: string) => {
     if (!uid) return;
@@ -1169,11 +1369,72 @@ function MajlisApp() {
     };
     setRewards(next);
     await saveUserRewards(next);
+    if (quest.rewardNitroMinutes > 0) {
+      const bonusGift: InventoryGift = {
+        id: `gift_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        kind: 'nitro5',
+        title: 'بطاقة نيترو 5 دقائق (قابلة للإهداء)',
+        description: 'يمكنك تفعيلها لنفسك أو إرسالها كهدية لصديق في الخاص.',
+        createdAt: Date.now(),
+      };
+      const nextInv = [bonusGift, ...inventoryGifts];
+      setInventoryGifts(nextInv);
+      saveGiftInventory(uid, nextInv);
+    }
     showToast(
       quest.rewardNitroMinutes > 0
-        ? `مبروك! حصلت على +${quest.rewardCoins} كوينز ونيترو 1080p لمدة 10 دقائق!`
+        ? `مبروك! حصلت على +${quest.rewardCoins} كوينز ونيترو 1080p لمدة 10 دقائق + بطاقة هدية!`
         : `مبروك! حصلت على +${quest.rewardCoins} كوينز للمتجر!`
     );
+  };
+
+  const applyGiftReward = async (kind: GiftKind) => {
+    if (!uid) return;
+    const meta = getGiftMeta(kind);
+    const next: UserRewardsDoc = {
+      ...rewardsRef.current,
+      coins: rewardsRef.current.coins + meta.coins,
+      tempNitroUntilMs:
+        meta.minutes > 0
+          ? Math.max(rewardsRef.current.tempNitroUntilMs, Date.now() + meta.minutes * 60 * 1000)
+          : rewardsRef.current.tempNitroUntilMs,
+    };
+    setRewards(next);
+    await saveUserRewards(next);
+  };
+
+  const handleRedeemGift = async (gift: InventoryGift) => {
+    if (!uid) return;
+    await applyGiftReward(gift.kind);
+    const nextInv = inventoryGifts.filter((g) => g.id !== gift.id);
+    setInventoryGifts(nextInv);
+    saveGiftInventory(uid, nextInv);
+    showToast(`تم تفعيل «${gift.title}» بنجاح!`);
+  };
+
+  const handleSendGiftToFriend = async (
+    gift: InventoryGift,
+    target: { uid: string; displayName: string; photoURL: string }
+  ) => {
+    if (!profile) return;
+    const threadId = await openOrCreateDmThread(profile, target, dmThreads);
+    const code = Math.random().toString(36).slice(2, 10);
+    const token = createGiftToken(gift.kind, code);
+    await sendDmMessage(profile, threadId, token);
+    const nextInv = inventoryGifts.filter((g) => g.id !== gift.id);
+    setInventoryGifts(nextInv);
+    saveGiftInventory(profile.uid, nextInv);
+    setActiveDmThreadId(threadId);
+    setActiveView('dm');
+    showToast(`تم إرسال الهدية إلى ${target.displayName}!`);
+  };
+
+  const handleClaimGift = async (kind: GiftKind, code: string) => {
+    if (!uid) return;
+    await applyGiftReward(kind);
+    markGiftCodeClaimed(uid, code);
+    const meta = getGiftMeta(kind);
+    showToast(`مبروك! تم استلام ${meta.title}!`);
   };
 
   const handleGrantNitro = async (targetUid: string, active: boolean, durationMs: number) => {
@@ -1251,7 +1512,7 @@ function MajlisApp() {
   if (!authReady) {
     return (
       <div
-        dir="rtl"
+        dir={getLanguageDir(prefs.language)}
         className="flex h-dvh w-screen items-center justify-center bg-[#121214] text-[#94a3b8]"
       >
         <div className="text-center">
@@ -1280,35 +1541,42 @@ function MajlisApp() {
   }
 
   const topBarTitle =
-    activeView === 'server'
-      ? activeServer?.name || 'السيرفر'
-      : activeDmThread
-        ? activeDmThread.userAId === profile.uid
-          ? activeDmThread.userBName
-          : activeDmThread.userAName
-        : homeSection === 'nitro'
-          ? 'نيترو'
-          : homeSection === 'shop'
-            ? 'المتجر'
-            : homeSection === 'quests'
-              ? 'المهام'
-              : 'الأصدقاء';
+    activeView === 'discover'
+      ? 'استكشاف'
+      : activeView === 'server'
+        ? activeServer?.name || 'السيرفر'
+        : activeDmThread
+          ? activeDmThread.userAId === profile.uid
+            ? activeDmThread.userBName
+            : activeDmThread.userAName
+          : homeSection === 'nitro'
+            ? tr(prefs.language, 'nitro')
+            : homeSection === 'shop'
+              ? tr(prefs.language, 'shop')
+              : homeSection === 'quests'
+                ? tr(prefs.language, 'quests')
+                : tr(prefs.language, 'friends');
 
   const TopBarIcon =
-    activeView === 'server'
-      ? MessageCircle
-      : activeDmThread
+    activeView === 'discover'
+      ? Compass
+      : activeView === 'server'
         ? MessageCircle
-        : homeSection === 'nitro'
-          ? Sparkles
-          : homeSection === 'shop'
-            ? Store
-            : homeSection === 'quests'
-              ? Trophy
-              : Users;
+        : activeDmThread
+          ? MessageCircle
+          : homeSection === 'nitro'
+            ? Sparkles
+            : homeSection === 'shop'
+              ? Store
+              : homeSection === 'quests'
+                ? Trophy
+                : Users;
 
   return (
-    <div dir="rtl" className="relative flex h-dvh w-screen flex-col overflow-hidden bg-[#121214]">
+    <div
+      dir={getLanguageDir(prefs.language)}
+      className="relative flex h-dvh w-screen flex-col overflow-hidden bg-[var(--bg-rail)] text-[var(--text-primary)]"
+    >
       <OfflineIndicator />
       {/* Hidden WebRTC Remote Voice Audio Players (persist while browsing text channels) */}
       {connectedVoice &&
@@ -1325,10 +1593,10 @@ function MajlisApp() {
 
       {/* Thin Discord Onyx Top Title Bar */}
       {!theaterMode && (
-        <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#121214] px-3 text-xs text-[#b5bac1]">
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[var(--bg-rail)] px-3 text-xs text-[var(--text-secondary)]">
           <div className="w-16" aria-hidden="true" />
-          <div className="flex items-center gap-1.5 font-semibold text-[#dbdee1]">
-            <TopBarIcon className="h-3.5 w-3.5 text-[#949ba4]" />
+          <div className="flex items-center gap-1.5 font-semibold text-[var(--text-body)]">
+            <TopBarIcon className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
             <span>{topBarTitle}</span>
           </div>
           <div className="flex w-16 items-center justify-end gap-1">
@@ -1365,6 +1633,7 @@ function MajlisApp() {
           servers={joinedServers}
           activeView={activeView}
           activeServerId={activeServerId}
+          lang={prefs.language}
           onSelectDm={() => {
             setActiveView('dm');
             setActiveDmThreadId(null);
@@ -1375,13 +1644,39 @@ function MajlisApp() {
             setActiveView('server');
           }}
           onOpenCreateServer={() => setModal({ type: 'createServer' })}
-          onOpenDiscover={() => setModal({ type: 'discover' })}
+          onOpenDiscover={() => setActiveView('discover')}
           onOpenJoinInvite={() => setModal({ type: 'joinInvite' })}
         />
       )}
 
-      {/* 2. Secondary Sidebar (Channels or DMs) */}
-      {theaterMode ? null : activeView === 'dm' ? (
+      {/* 2. Secondary Sidebar (Channels or DMs) & Main Discover View */}
+      {theaterMode ? null : activeView === 'discover' ? (
+        <DiscoverView
+          profile={profile}
+          joinedIds={new Set(joinedServers.map((s) => s.serverId))}
+          muted={muted}
+          deafened={deafened}
+          decorationId={cosmetics.decorationId}
+          decorationVariant={cosmetics.decorationVariant}
+          nameplateBgClass={equippedNameplateBgClass}
+          onLoadServers={listPublicServers}
+          onJoinServer={handleJoinPublicServer}
+          onOpenServer={(srvId) => {
+            setActiveServerId(srvId);
+            setActiveView('server');
+          }}
+          onCreateFromTemplate={handleCreateServer}
+          onOpenCreateServer={() => setModal({ type: 'createServer' })}
+          onOpenHomeSection={(sec) => {
+            setActiveDmThreadId(null);
+            setHomeSection(sec);
+            setActiveView('dm');
+          }}
+          onToggleMute={handleToggleMute}
+          onToggleDeafen={handleToggleDeafen}
+          onOpenProfileSettings={() => setModal({ type: 'profileSettings' })}
+        />
+      ) : activeView === 'dm' ? (
         <DmSidebar
           profile={profile}
           threads={dmThreads}
@@ -1389,6 +1684,10 @@ function MajlisApp() {
           homeSection={homeSection}
           muted={muted}
           deafened={deafened}
+          lang={prefs.language}
+          decorationId={cosmetics.decorationId}
+          decorationVariant={cosmetics.decorationVariant}
+          nameplateBgClass={equippedNameplateBgClass}
           onSelectHomeSection={(sec) => {
             setActiveDmThreadId(null);
             setHomeSection(sec);
@@ -1488,7 +1787,7 @@ function MajlisApp() {
       )}
 
       {/* 3. Main Canvas */}
-      {activeView === 'dm' ? (
+      {activeView === 'discover' ? null : activeView === 'dm' ? (
         activeDmThread ? (
           <DmChatArea
             thread={activeDmThread}
@@ -1515,6 +1814,8 @@ function MajlisApp() {
             onJoinCallInvite={handleJoinCallInvite}
             ownedItems={rewards.ownedItems}
             themeClass={equippedThemeClass}
+            enterToSend={prefs.enterToSend}
+            onClaimGift={handleClaimGift}
             onOpenShop={() => {
               setActiveDmThreadId(null);
               setHomeSection('shop');
@@ -1540,6 +1841,8 @@ function MajlisApp() {
             onOpenProfileSettings={() => setModal({ type: 'profileSettings' })}
             onBuyShopItem={handleBuyShopItem}
             onEquipShopItem={handleEquipShopItem}
+            onUnequipCosmetic={handleUnequipCosmetic}
+            cosmetics={cosmetics}
             onClaimQuest={handleClaimQuest}
             onGrantNitro={handleGrantNitro}
             onOpenShop={() => setHomeSection('shop')}
@@ -1811,9 +2114,35 @@ function MajlisApp() {
       )}
 
       {modal?.type === 'profileSettings' && (
-        <ProfileSettingsModal
+        <SettingsModal
           profile={profile}
+          prefs={prefs}
+          onUpdatePrefs={handleUpdatePrefs}
+          rewards={rewards}
+          cosmetics={cosmetics}
+          nitroStatus={nitroStatus}
+          isSiteOwner={isSiteOwner}
+          inventoryGifts={inventoryGifts}
+          threads={dmThreads}
           joinedServerCount={joinedServers.length}
+          onClose={() => setModal(null)}
+          onSaveProfile={async (updates) => {
+            const next = await updateUserProfileAndStatus(
+              profile,
+              updates,
+              joinedServers.map((s) => s.serverId)
+            );
+            setProfile(next);
+            showToast('تم تحديث حسابك وحالتك.');
+          }}
+          onEquipShopItem={handleEquipShopItem}
+          onRedeemGift={handleRedeemGift}
+          onSendGiftToFriend={handleSendGiftToFriend}
+          onJumpToHomeSection={(sec) => {
+            setActiveView('dm');
+            setActiveDmThreadId(null);
+            setHomeSection(sec);
+          }}
           onRemoveAllServers={async () => {
             setModal({
               type: 'confirm',
@@ -1839,21 +2168,6 @@ function MajlisApp() {
                 showToast('تمت إزالة جميع المجموعات.');
               },
             });
-          }}
-          onClose={() => setModal(null)}
-          onSave={async (updates: {
-            displayName: string;
-            username: string;
-            status: UserStatus;
-            customStatus: string;
-          }) => {
-            const next = await updateUserProfileAndStatus(
-              profile,
-              updates,
-              joinedServers.map((s) => s.serverId)
-            );
-            setProfile(next);
-            showToast('تم تحديث حسابك وحالتك.');
           }}
           onSignOut={handleSignOut}
         />

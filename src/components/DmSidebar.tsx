@@ -6,6 +6,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { AppLanguage, tr } from '../lib/i18n';
 import { DmThreadDoc, UserPublicProfile } from '../types/chat';
 import { Avatar } from './Avatar';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -20,6 +21,10 @@ interface DmSidebarProps {
   homeSection: HomeSection;
   muted: boolean;
   deafened: boolean;
+  lang?: AppLanguage;
+  decorationId?: string;
+  decorationVariant?: string;
+  nameplateBgClass?: string;
   onSelectHomeSection: (section: HomeSection) => void;
   onSelectThread: (threadId: string) => void;
   onToggleMute: () => void;
@@ -35,6 +40,10 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
   homeSection,
   muted,
   deafened,
+  lang = 'ar',
+  decorationId,
+  decorationVariant,
+  nameplateBgClass,
   onSelectHomeSection,
   onSelectThread,
   onToggleMute,
@@ -46,17 +55,17 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
 
   return (
     <aside
-      aria-label="الأصدقاء والرسائل الخاصة"
-      className="flex h-full w-[256px] shrink-0 flex-col border-l border-white/[0.06] bg-[#121214]"
+      aria-label={tr(lang, 'friends')}
+      className="flex h-full w-[256px] shrink-0 flex-col border-l border-white/[0.06] bg-[var(--bg-sidebar)]"
     >
       {/* Top Search / Start Conversation button */}
       <div className="shrink-0 p-2.5">
         <button
           type="button"
           onClick={onOpenFindUser}
-          className="flex h-9 w-full items-center justify-center rounded-lg bg-[#202024] px-3 text-xs font-medium text-[#b5bac1] transition-colors hover:bg-[#2a2a2f] hover:text-white"
+          className="flex h-9 w-full items-center justify-center rounded-lg bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)]"
         >
-          ابحث أو ابدأ محادثة
+          {tr(lang, 'searchOrStart')}
         </button>
       </div>
 
@@ -67,12 +76,12 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
           onClick={() => onSelectHomeSection('friends')}
           className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
             isSectionActive('friends')
-              ? 'bg-[#2a2a2f] text-white'
-              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+              ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-body)]'
           }`}
         >
           <Users className="h-5 w-5 shrink-0" />
-          <span className="truncate">الأصدقاء</span>
+          <span className="truncate">{tr(lang, 'friends')}</span>
         </button>
 
         <button
@@ -80,16 +89,16 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
           onClick={() => onSelectHomeSection('nitro')}
           className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
             isSectionActive('nitro')
-              ? 'bg-[#2a2a2f] text-white'
-              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+              ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-body)]'
           }`}
         >
           <span className="flex min-w-0 items-center gap-3">
             <Sparkles className="h-5 w-5 shrink-0" />
-            <span className="truncate">نيترو</span>
+            <span className="truncate">{tr(lang, 'nitro')}</span>
           </span>
           <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#121214]">
-            جديد
+            {tr(lang, 'newBadge')}
           </span>
         </button>
 
@@ -98,12 +107,12 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
           onClick={() => onSelectHomeSection('shop')}
           className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
             isSectionActive('shop')
-              ? 'bg-[#2a2a2f] text-white'
-              : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+              ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-body)]'
           }`}
         >
           <Store className="h-5 w-5 shrink-0" />
-          <span className="truncate">المتجر</span>
+          <span className="truncate">{tr(lang, 'shop')}</span>
         </button>
 
         <button
@@ -117,10 +126,10 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
         >
           <span className="flex min-w-0 items-center gap-3">
             <Trophy className="h-5 w-5 shrink-0 text-[#e879f9]" />
-            <span className="truncate">المهام</span>
+            <span className="truncate">{tr(lang, 'quests')}</span>
           </span>
           <span className="shrink-0 rounded-full bg-[#5865f2] px-2 py-0.5 text-[10px] font-bold text-white">
-            جديد
+            {tr(lang, 'newBadge')}
           </span>
         </button>
       </div>
@@ -129,15 +138,15 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
 
       {/* Direct Messages Header */}
       <div className="flex shrink-0 items-center justify-between px-4 pb-1.5">
-        <span className="text-[11px] font-semibold tracking-wide text-[#949ba4]">
-          الرسائل الخاصة
+        <span className="text-[11px] font-semibold tracking-wide text-[var(--text-secondary)]">
+          {tr(lang, 'directMessages')}
         </span>
         <button
           type="button"
           onClick={onOpenFindUser}
-          title="محادثة جديدة"
-          aria-label="محادثة جديدة"
-          className="rounded p-0.5 text-[#949ba4] transition-colors hover:text-white"
+          title={tr(lang, 'searchOrStart')}
+          aria-label={tr(lang, 'searchOrStart')}
+          className="rounded p-0.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -146,8 +155,8 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
       {/* Direct Messages List */}
       <div className="custom-scroll flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-2">
         {threads.length === 0 ? (
-          <div className="px-3 py-6 text-center text-xs leading-5 text-[#72767d]">
-            لا توجد محادثات خاصة بعد.
+          <div className="px-3 py-6 text-center text-xs leading-5 text-[var(--text-muted)]">
+            {tr(lang, 'noDmsYet')}
           </div>
         ) : (
           threads.map((thread) => {
@@ -162,8 +171,8 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
                 onClick={() => onSelectThread(thread.id)}
                 className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-right transition-colors focus-visible:outline-2 focus-visible:outline-[#5865f2] ${
                   isActive
-                    ? 'bg-[#2a2a2f] text-white'
-                    : 'text-[#949ba4] hover:bg-[#202024] hover:text-[#dbdee1]'
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-body)]'
                 }`}
               >
                 <Avatar src={otherAvatar} name={otherName} size="sm" status="online" ringColor="border-[#121214]" />
@@ -184,6 +193,10 @@ export const DmSidebar: React.FC<DmSidebarProps> = ({
         profile={profile}
         muted={muted}
         deafened={deafened}
+        lang={lang}
+        decorationId={decorationId}
+        decorationVariant={decorationVariant}
+        nameplateBgClass={nameplateBgClass}
         onToggleMute={onToggleMute}
         onToggleDeafen={onToggleDeafen}
         onOpenProfileSettings={onOpenProfileSettings}

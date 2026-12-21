@@ -158,6 +158,7 @@ export async function updateUserProfileAndStatus(
   updates: {
     displayName?: string;
     username?: string;
+    photoURL?: string;
     status?: UserStatus;
     customStatus?: string;
   },
@@ -166,6 +167,10 @@ export async function updateUserProfileAndStatus(
   const displayName =
     trimTo(updates.displayName ?? profile.displayName, LIMITS.displayNameMax) || profile.displayName;
   const username = sanitizeUsername(updates.username ?? profile.username);
+  const photoURL =
+    updates.photoURL !== undefined
+      ? trimTo(updates.photoURL.trim(), LIMITS.photoURLMax)
+      : profile.photoURL;
   const status: UserStatus = updates.status ?? profile.status;
   const customStatus = trimTo(updates.customStatus ?? profile.customStatus, LIMITS.customStatusMax);
 
@@ -175,18 +180,19 @@ export async function updateUserProfileAndStatus(
     batch.update(userRef, {
       displayName,
       username,
+      photoURL,
       status,
       customStatus,
       updatedAt: serverTimestamp(),
     });
 
-    // Propagate snapshot to joined servers so member panels reflect live presence/name
+    // Propagate snapshot to joined servers so member panels reflect live presence/name/avatar
     for (const sId of joinedServerIds.slice(0, 10)) {
       const memRef = doc(db, 'servers', sId, 'members', profile.uid);
       batch.update(memRef, {
         displayName,
         username,
-        photoURL: profile.photoURL,
+        photoURL,
         status,
         customStatus,
         updatedAt: serverTimestamp(),
@@ -199,7 +205,7 @@ export async function updateUserProfileAndStatus(
       uid: profile.uid,
       displayName,
       username,
-      photoURL: profile.photoURL,
+      photoURL,
       updatedAt: serverTimestamp(),
     });
     if (oldHandleKey !== newHandleKey) {
@@ -211,6 +217,7 @@ export async function updateUserProfileAndStatus(
       ...profile,
       displayName,
       username,
+      photoURL,
       status,
       customStatus,
     };
