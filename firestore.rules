@@ -391,6 +391,15 @@ service cloud.firestore {
         data.redeemedAt is timestamp;
     }
 
+    function isValidPushToken(data) {
+      return data.keys().hasAll(['token', 'platform', 'userAgent', 'updatedAt']) &&
+        data.keys().hasOnly(['token', 'platform', 'userAgent', 'updatedAt']) &&
+        data.token is string && data.token.size() >= 20 && data.token.size() <= 500 &&
+        data.platform is string && data.platform in ['android', 'ios', 'desktop', 'web'] &&
+        data.userAgent is string && data.userAgent.size() <= 240 &&
+        data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // 1. Public user profile (NO PII)
@@ -462,6 +471,19 @@ service cloud.firestore {
               (incoming().tempNitroUntilMs == existing().tempNitroUntilMs || incoming().tempNitroUntilMs == 0))
           );
         allow delete: if false;
+      }
+
+      // 3c. Owner-only FCM Web Push device tokens
+      match /pushTokens/{tokenId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tokenId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(tokenId) &&
+          isValidPushToken(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(tokenId) &&
+          isValidPushToken(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tokenId);
       }
     }
 

@@ -337,6 +337,18 @@
         "redeemedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "code", "displayName", "redeemedAt"]
+    },
+    "PushToken": {
+      "title": "PushToken",
+      "description": "Owner-only FCM registration token for receiving background call and message notifications.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 20, "maxLength": 500 },
+        "platform": { "type": "string", "enum": ["android", "ios", "desktop", "web"] },
+        "userAgent": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "platform", "userAgent", "updatedAt"]
     }
   },
   "firestore": {
@@ -423,6 +435,10 @@
     "/coupons/{code}/redemptions/{userId}": {
       "schema": { "$ref": "#/entities/CouponRedemption" },
       "description": "Per-user immutable redemption log preventing double claims."
+    },
+    "/users/{userId}/pushTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/PushToken" },
+      "description": "Owner-only FCM device tokens for background push notifications."
     }
   }
 }

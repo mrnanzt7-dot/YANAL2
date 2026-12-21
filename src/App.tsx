@@ -119,6 +119,7 @@ import {
   saveGiftInventory,
   savePreferences,
 } from './lib/preferences';
+import { listenForegroundPush, refreshPushTokenIfEnabled } from './lib/fcm';
 import { ringtone, sendDesktopNotification } from './lib/ringtone';
 import {
   defaultUserRewards,
@@ -634,6 +635,47 @@ function MajlisApp() {
     );
     return unsub;
   }, [authReady, uid, isSiteOwner]);
+
+  // Silently refresh FCM push token and handle foreground push messages
+  useEffect(() => {
+    if (!authReady || !uid) return;
+    refreshPushTokenIfEnabled(uid).catch(() => {});
+    let cleanup: (() => void) | null = null;
+    listenForegroundPush((payload) => {
+      const title = payload.notification?.title || payload.data?.title || 'مجلس';
+      const body = payload.notification?.body || payload.data?.body || '';
+      if (prefsRef.current.desktopNotifications && body) {
+        sendDesktopNotification(title, body, { tag: payload.data?.tag });
+      } else if (body) {
+        showToast(`${title}: ${body}`);
+      }
+    }).then((unsub) => {
+      cleanup = unsub;
+    });
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [authReady, uid]);
+
+  // Deep-link from tapped background push notification (?dm=<threadId> or ?call=<callId>)
+  useEffect(() => {
+    if (!authReady || !uid || typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const dmParam = params.get('dm');
+    const callParam = params.get('call');
+    if (dmParam) {
+      setActiveView('dm');
+      setActiveDmThreadId(dmParam);
+      params.delete('dm');
+      const next = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    } else if (callParam) {
+      setActiveView('dm');
+      params.delete('call');
+      const next = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    }
+  }, [authReady, uid]);
 
   // Live ticker for Nitro countdown display
   useEffect(() => {
