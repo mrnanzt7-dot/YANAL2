@@ -10,6 +10,7 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -37,7 +38,7 @@ import {
 } from '../types/chat';
 import { PreparedAttachment, splitBase64IntoChunks } from './attachments';
 import { db, handleFirestoreError, OperationType, usernameToHandleKey } from './firebase';
-import { UserRewardsDoc } from './shopCatalog';
+import { defaultUserRewards, UserRewardsDoc } from './shopCatalog';
 
 function trimTo(val: string, max: number): string {
   return val.trim().slice(0, max);
@@ -1217,4 +1218,143 @@ export async function grantUserNitro(params: {
   }
 }
 
+export async function getUserRewardsBalance(targetUid: string): Promise<number> {
+  const ref = doc(db, 'users', targetUid, 'rewards', 'state');
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return 0;
+    const data = snap.data() as Partial<UserRewardsDoc>;
+    return typeof data.coins === 'number' && Number.isFinite(data.coins)
+      ? Math.max(0, Math.min(100000, Math.round(data.coins)))
+      : 0;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `users/${targetUid}/rewards/state`);
+  }
+}
 
+export async function getUserRewardsAndNitro(targetUid: string): Promise<{
+  coins: number;
+  tempNitroUntilMs: number;
+  grantActive: boolean;
+  grantExpiresAtMs: number;
+}> {
+  try {
+    const [rewardsSnap, grantSnap] = await Promise.all([
+      getDoc(doc(db, 'users', targetUid, 'rewards', 'state')),
+      getDoc(doc(db, 'nitroGrants', targetUid)),
+    ]);
+    const rData = rewardsSnap.exists() ? (rewardsSnap.data() as Partial<UserRewardsDoc>) : null;
+    const gData = grantSnap.exists()
+      ? (grantSnap.data() as { active?: boolean; expiresAtMs?: number })
+      : null;
+    const coins =
+      rData && typeof rData.coins === 'number' && Number.isFinite(rData.coins)
+        ? Math.max(0, Math.min(100000, Math.round(rData.coins)))
+        : 0;
+    const tempNitroUntilMs =
+      rData && typeof rData.tempNitroUntilMs === 'number' && Number.isFinite(rData.tempNitroUntilMs)
+        ? Math.max(0, Math.round(rData.tempNitroUntilMs))
+        : 0;
+    return {
+      coins,
+      tempNitroUntilMs,
+      grantActive: Boolean(gData?.active),
+      grantExpiresAtMs:
+        gData && typeof gData.expiresAtMs === 'number' && Number.isFinite(gData.expiresAtMs)
+          ? Math.max(0, Math.round(gData.expiresAtMs))
+          : 0,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, `users/${targetUid}/rewards/state`);
+  }
+}
+
+export async function revokeAllUserNitro(params: {
+  targetUid: string;
+  grantedBy: string;
+}): Promise<void> {
+  const grantRef = doc(db, 'nitroGrants', params.targetUid);
+  const rewardsRef = doc(db, 'users', params.targetUid, 'rewards', 'state');
+  try {
+    await setDoc(grantRef, {
+      uid: params.targetUid,
+      active: false,
+      expiresAtMs: 0,
+      grantedBy: trimTo(params.grantedBy, 120),
+      updatedAt: serverTimestamp(),
+    });
+    const rewardsSnap = await getDoc(rewardsRef);
+    if (rewardsSnap.exists()) {
+      const data = rewardsSnap.data() as Partial<UserRewardsDoc>;
+      if ((data.tempNitroUntilMs || 0) > 0) {
+        await updateDoc(rewardsRef, {
+          tempNitroUntilMs: 0,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `nitroGrants/${params.targetUid}`);
+  }
+}
+
+export async function deleteNitroGrant(targetUid: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'nitroGrants', targetUid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `nitroGrants/${targetUid}`);
+  }
+}
+
+export async function publishSiteAdminMarker(uid: string, label = 'أدمن'): Promise<void> {
+  try {
+    await setDoc(doc(db, 'appConfig', 'admin'), {
+      uid,
+      label: trimTo(label, 24) || 'أدمن',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    console.warn('Could not publish admin marker:', error);
+  }
+}
+
+export async function grantUserCoins(params: {
+  targetUid: string;
+  amount: number;
+  mode: 'add' | 'subtract' | 'set';
+}): Promise<number> {
+  const ref = doc(db, 'users', params.targetUid, 'rewards', 'state');
+  const safeAmount = Math.max(0, Math.min(100000, Math.round(params.amount)));
+  try {
+    return await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      const currentCoins = snap.exists()
+        ? Math.max(0, Math.round(Number((snap.data() as Partial<UserRewardsDoc>).coins || 0)))
+        : 0;
+      const computed =
+        params.mode === 'set'
+          ? safeAmount
+          : params.mode === 'subtract'
+            ? currentCoins - safeAmount
+            : currentCoins + safeAmount;
+      const nextCoins = Math.max(0, Math.min(100000, Math.round(computed)));
+
+      if (!snap.exists()) {
+        const base = defaultUserRewards(params.targetUid);
+        tx.set(ref, {
+          ...base,
+          coins: nextCoins,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        tx.update(ref, {
+          coins: nextCoins,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      return nextCoins;
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${params.targetUid}/rewards/state`);
+  }
+}

@@ -16,11 +16,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { useSiteAdmin } from '../lib/adminContext';
 import { formatFileSize, prepareAttachmentFile, PreparedAttachment } from '../lib/attachments';
 import { loadDmAttachmentDataUrl } from '../lib/firestoreActions';
 import { getGiftMeta, GiftKind, loadClaimedGiftCodes, parseGiftToken } from '../lib/preferences';
 import { containsExternalEmoji, stripExternalEmojis } from '../lib/shopCatalog';
 import { DmMessageDoc, DmThreadDoc, formatMessageTime, LIMITS } from '../types/chat';
+import { AdminCrownBadge } from './AdminBadge';
 import { Avatar } from './Avatar';
 import { MessageContent } from './MessageContent';
 import { ShopEmojiPicker } from './ShopEmojiPicker';
@@ -48,6 +50,12 @@ interface DmChatAreaProps {
   onOpenShop?: () => void;
   enterToSend?: boolean;
   onClaimGift?: (kind: GiftKind, code: string) => Promise<void>;
+  isSiteOwner?: boolean;
+  onGiveCoinsToFriend?: (target: {
+    uid: string;
+    displayName: string;
+    photoURL: string;
+  }) => void;
 }
 
 interface AttachmentViewProps {
@@ -165,6 +173,8 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   onOpenShop,
   enterToSend = true,
   onClaimGift,
+  isSiteOwner = false,
+  onGiveCoinsToFriend,
 }) => {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -175,6 +185,7 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [claimedCodes, setClaimedCodes] = useState<string[]>(() => loadClaimedGiftCodes(currentUserId));
+  const { siteAdminUid, siteAdminLabel } = useSiteAdmin();
   const [claimingCode, setClaimingCode] = useState<string | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -315,11 +326,45 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
       {/* Header with Call button */}
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] bg-[#1a1a1e]/95 px-5 backdrop-blur-sm">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Avatar src={otherAvatar} name={otherName} size="xs" status="online" ringColor="border-[#1a1a1e]" />
-          <h1 className="truncate font-display text-[15px] font-bold text-[#f1f5f9]">{otherName}</h1>
+          <Avatar
+            src={otherAvatar}
+            name={otherName}
+            size="xs"
+            status="online"
+            ringColor="border-[#1a1a1e]"
+            isAdmin={Boolean(siteAdminUid && otherId === siteAdminUid)}
+          />
+          <h1
+            className={`truncate font-display text-[15px] font-bold ${
+              siteAdminUid && otherId === siteAdminUid ? 'text-amber-200' : 'text-[#f1f5f9]'
+            }`}
+          >
+            {otherName}
+          </h1>
+          {siteAdminUid && otherId === siteAdminUid && (
+            <AdminCrownBadge label={siteAdminLabel} compact />
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {isSiteOwner && onGiveCoinsToFriend && (
+            <button
+              type="button"
+              onClick={() =>
+                onGiveCoinsToFriend({
+                  uid: otherId,
+                  displayName: otherName,
+                  photoURL: otherAvatar,
+                })
+              }
+              title="إدارة الكوينز والنيترو لهذا العضو"
+              aria-label="إدارة الكوينز والنيترو لهذا العضو"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-amber-400/15 px-3 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/30 transition-colors hover:bg-amber-400 hover:text-[#121214]"
+            >
+              <Coins className="h-4 w-4" />
+              <span className="hidden sm:inline">كوينز / نيترو</span>
+            </button>
+          )}
           <button
             type="button"
             disabled={isCallingThisFriend}
@@ -344,8 +389,24 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
       {/* Messages */}
       <div className="custom-scroll flex-1 overflow-y-auto px-5 py-5">
         <div className="mb-6 border-b border-white/[0.06] pb-5">
-          <Avatar src={otherAvatar} name={otherName} size="xl" />
-          <h2 className="mt-3 font-display text-2xl font-bold text-[#f1f5f9]">{otherName}</h2>
+          <Avatar
+            src={otherAvatar}
+            name={otherName}
+            size="xl"
+            isAdmin={Boolean(siteAdminUid && otherId === siteAdminUid)}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <h2
+              className={`font-display text-2xl font-bold ${
+                siteAdminUid && otherId === siteAdminUid ? 'text-amber-200' : 'text-[#f1f5f9]'
+              }`}
+            >
+              {otherName}
+            </h2>
+            {siteAdminUid && otherId === siteAdminUid && (
+              <AdminCrownBadge label={siteAdminLabel} />
+            )}
+          </div>
           <p className="mt-1 text-sm text-[#8b96ad]">
             هذه بداية محادثتك الخاصة مع {otherName}. يمكنك إرسال الصور والملفات أو الاتصال به صوتياً.
           </p>
@@ -357,16 +418,30 @@ export const DmChatArea: React.FC<DmChatAreaProps> = ({
             const giftMeta = gift ? getGiftMeta(gift.kind) : null;
             const isGiftMine = msg.authorId === currentUserId;
             const isGiftClaimed = gift ? claimedCodes.includes(gift.code) : false;
+            const isAuthorAdmin = Boolean(siteAdminUid && msg.authorId === siteAdminUid);
 
             return (
             <div
               key={msg.id}
               className="chat-msg-row animate-message-in flex items-start gap-3 rounded-xl px-2 py-1 hover:bg-[#242429]/60"
             >
-              <Avatar src={msg.authorAvatar} name={msg.authorName} size="md" className="mt-0.5" />
+              <Avatar
+                src={msg.authorAvatar}
+                name={msg.authorName}
+                size="md"
+                className="mt-0.5"
+                isAdmin={isAuthorAdmin}
+              />
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-[14px] font-semibold text-[#f1f5f9]">{msg.authorName}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`text-[14px] font-semibold ${
+                      isAuthorAdmin ? 'text-amber-200' : 'text-[#f1f5f9]'
+                    }`}
+                  >
+                    {msg.authorName}
+                  </span>
+                  {isAuthorAdmin && <AdminCrownBadge label={siteAdminLabel} compact />}
                   <span className="font-mono text-[11px] tabular-nums text-[#64748b]">
                     {formatMessageTime(msg.createdAt)}
                   </span>

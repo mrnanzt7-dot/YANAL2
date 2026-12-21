@@ -57,6 +57,7 @@ import {
   UserPublicProfile,
   UserStatus,
 } from '../types/chat';
+import { AdminCrownBadge } from './AdminBadge';
 import { Avatar } from './Avatar';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -657,6 +658,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       ringColor="border-[#111214]"
                       decorationId={cosmetics?.decorationId}
                       decorationVariant={cosmetics?.decorationVariant}
+                      isAdmin={isSiteOwner}
                     />
                     <button
                       type="button"
@@ -667,11 +669,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </button>
                   </div>
                   <div className="mt-3">
-                    <div className="text-lg font-bold text-white">
-                      {displayName || profile.displayName}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-lg font-bold ${
+                          isSiteOwner ? 'text-amber-200' : 'text-white'
+                        }`}
+                      >
+                        {displayName || profile.displayName}
+                      </span>
+                      {isSiteOwner && <AdminCrownBadge label="أدمن" />}
                     </div>
                     <div className="font-mono text-xs text-[#949ba4]">
                       @{username || profile.username}
+                      {isSiteOwner ? ' · صاحب الموقع والأدمن' : ''}
                     </div>
                   </div>
                 </div>
@@ -775,9 +785,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-white/[0.06] bg-[#1b1c20] p-5">
-                <Avatar src={photoURL} name={profile.displayName} size="xl" status={profile.status} />
+                <Avatar
+                  src={photoURL}
+                  name={profile.displayName}
+                  size="xl"
+                  status={profile.status}
+                  isAdmin={isSiteOwner}
+                />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <div className="text-sm font-bold text-white">{profile.displayName}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`text-sm font-bold ${isSiteOwner ? 'text-amber-200' : 'text-white'}`}>
+                      {profile.displayName}
+                    </span>
+                    {isSiteOwner && <AdminCrownBadge label="أدمن" compact />}
+                  </div>
                   <div className="text-xs text-[#949ba4]">
                     يدعم الصور الرمزية الفورية أو روابط الصور الخارجية الآمنة (حتى {LIMITS.photoURLMax} حرف).
                   </div>

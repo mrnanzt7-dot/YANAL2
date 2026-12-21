@@ -40,6 +40,8 @@ interface ShopViewProps {
   profile: UserPublicProfile;
   rewards: UserRewardsDoc;
   cosmetics: EquippedCosmetics;
+  isSiteOwner?: boolean;
+  onOpenGiveCoins?: () => void;
   onBuyShopItem: (itemId: string) => Promise<void>;
   onEquipShopItem: (itemId: string, category: ShopCategory, variant?: string) => Promise<void>;
   onUnequipCosmetic: (kind: 'decoration' | 'nameplate' | 'effect') => void;
@@ -137,6 +139,8 @@ export const ShopView: React.FC<ShopViewProps> = ({
   profile,
   rewards,
   cosmetics,
+  isSiteOwner = false,
+  onOpenGiveCoins,
   onBuyShopItem,
   onEquipShopItem,
   onUnequipCosmetic,
@@ -606,6 +610,19 @@ export const ShopView: React.FC<ShopViewProps> = ({
               </span>
             )}
           </button>
+
+          {/* Owner Give/Remove Coins & Nitro Shortcut */}
+          {isSiteOwner && onOpenGiveCoins && (
+            <button
+              type="button"
+              onClick={onOpenGiveCoins}
+              title="منح أو سحب الكوينز والنيترو"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/15 px-2.5 text-xs font-bold text-amber-300 transition-colors hover:bg-amber-400 hover:text-[#121214]"
+            >
+              <Coins className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">كوينز / نيترو</span>
+            </button>
+          )}
 
           {/* Coins Balance Chip */}
           <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1e1f24] px-2.5 text-xs font-bold text-amber-400">

@@ -293,6 +293,17 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "active", "expiresAtMs", "grantedBy", "updatedAt"]
+    },
+    "SiteAdminMarker": {
+      "title": "SiteAdminMarker",
+      "description": "Public non-PII marker storing the site admin UID and display label so all users see the admin crown.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "label", "updatedAt"]
     }
   },
   "firestore": {
@@ -362,11 +373,15 @@
     },
     "/users/{userId}/rewards/{docId}": {
       "schema": { "$ref": "#/entities/UserRewards" },
-      "description": "Per-user shop inventory, coins, quest progress, and temporary quest Nitro."
+      "description": "Per-user shop inventory, coins (site-owner grantable), quest progress, and temporary quest Nitro."
     },
     "/nitroGrants/{userId}": {
       "schema": { "$ref": "#/entities/NitroGrant" },
       "description": "Site-owner-controlled Nitro / 1080p streaming grants."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteAdminMarker" },
+      "description": "Public non-PII configuration marker (admin UID for displaying the crown badge)."
     }
   }
 }

@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Crown, MessageCircle, Shield, UserMinus } from 'lucide-react';
+import { useSiteAdmin } from '../lib/adminContext';
 import { MemberRole, ROLE_LABELS, ServerMemberDoc, STATUS_LABELS } from '../types/chat';
+import { AdminCrownBadge } from './AdminBadge';
 import { Avatar } from './Avatar';
 
 interface MemberSidebarProps {
@@ -21,6 +23,7 @@ export const MemberSidebar: React.FC<MemberSidebarProps> = ({
   onKickMember,
 }) => {
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
+  const { siteAdminUid, siteAdminLabel } = useSiteAdmin();
   const isOwner = myRole === 'owner';
 
   const groups = useMemo(() => {
@@ -52,6 +55,7 @@ export const MemberSidebar: React.FC<MemberSidebarProps> = ({
               {group.list.map((member) => {
                 const isMe = member.uid === currentUserId;
                 const isOpen = selectedUid === member.uid;
+                const isSiteAdmin = Boolean(siteAdminUid && member.uid === siteAdminUid);
 
                 return (
                   <div key={member.uid} className="relative">
@@ -67,21 +71,32 @@ export const MemberSidebar: React.FC<MemberSidebarProps> = ({
                         size="sm"
                         status={member.status}
                         ringColor="border-[#121214]"
+                        isAdmin={isSiteAdmin}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[13.5px] font-medium text-[#f1f5f9]">
+                          <span
+                            className={`truncate text-[13.5px] font-medium ${
+                              isSiteAdmin ? 'text-amber-200' : 'text-[#f1f5f9]'
+                            }`}
+                          >
                             {member.displayName}
                           </span>
-                          {member.role === 'owner' && (
-                            <Crown className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                          )}
-                          {member.role === 'admin' && (
-                            <Shield className="h-3.5 w-3.5 shrink-0 text-[#a5b4fc]" />
+                          {isSiteAdmin ? (
+                            <AdminCrownBadge label={siteAdminLabel} compact />
+                          ) : (
+                            <>
+                              {member.role === 'owner' && (
+                                <Crown className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                              )}
+                              {member.role === 'admin' && (
+                                <Shield className="h-3.5 w-3.5 shrink-0 text-[#a5b4fc]" />
+                              )}
+                            </>
                           )}
                         </div>
                         <div className="truncate text-[11px] text-[#64748b]">
-                          {member.customStatus || STATUS_LABELS[member.status]}
+                          {member.customStatus || (isSiteAdmin ? 'صاحب الموقع' : STATUS_LABELS[member.status])}
                         </div>
                       </div>
                     </button>
@@ -89,9 +104,12 @@ export const MemberSidebar: React.FC<MemberSidebarProps> = ({
                     {isOpen && (
                       <div className="mt-1.5 mb-2 rounded-xl border border-white/[0.08] bg-[#1f1f23] p-2.5 text-xs shadow-xl">
                         <div className="mb-2">
-                          <div className="font-bold text-[#f1f5f9]">{member.displayName}</div>
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#f1f5f9]">
+                            <span>{member.displayName}</span>
+                            {isSiteAdmin && <AdminCrownBadge label={siteAdminLabel} compact />}
+                          </div>
                           <div className="mt-0.5 text-[11px] text-[#64748b]">
-                            @{member.username} · {ROLE_LABELS[member.role]}
+                            @{member.username} · {isSiteAdmin ? 'حساب الأدمن' : ROLE_LABELS[member.role]}
                           </div>
                         </div>
 

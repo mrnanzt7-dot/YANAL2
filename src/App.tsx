@@ -30,6 +30,7 @@ import { DmChatArea } from './components/DmChatArea';
 import { DmSidebar, HomeSection } from './components/DmSidebar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FriendsHome } from './components/FriendsHome';
+import { CoinTargetUser, GiveCoinsModal } from './components/GiveCoinsModal';
 import { InviteToCallModal } from './components/InviteToCallModal';
 import { MemberSidebar } from './components/MemberSidebar';
 import {
@@ -49,6 +50,7 @@ import { VoiceStage } from './components/VoiceStage';
 import { useDmCall } from './hooks/useDmCall';
 import { useScreenShare } from './hooks/useScreenShare';
 import { useVoiceAudio } from './hooks/useVoiceAudio';
+import { AdminProvider } from './lib/adminContext';
 import {
   auth,
   db,
@@ -64,10 +66,13 @@ import {
   createServer,
   deleteChannel,
   deleteChannelMessage,
+  deleteNitroGrant,
   deleteServer,
   editChannelMessage,
   findUserByUsername,
+  grantUserCoins,
   grantUserNitro,
+  revokeAllUserNitro,
   joinServer,
   joinServerByInviteCode,
   joinVoiceChannel,
@@ -76,6 +81,7 @@ import {
   leaveVoiceChannel,
   listPublicServers,
   openOrCreateDmThread,
+  publishSiteAdminMarker,
   regenerateInviteCode,
   removeAllJoinedServers,
   saveUserRewards,
@@ -151,6 +157,7 @@ type ModalState =
   | { type: 'profileSettings' }
   | { type: 'findUser' }
   | { type: 'inviteToCall'; serverId: string; serverName: string; channelId: string; channelName: string; inviteCode?: string }
+  | { type: 'giveCoins'; target?: CoinTargetUser | null }
   | {
       type: 'confirm';
       title: string;
@@ -223,6 +230,8 @@ function MajlisApp() {
   const [rewards, setRewards] = useState<UserRewardsDoc>(() => defaultUserRewards('anon'));
   const [myNitroGrant, setMyNitroGrant] = useState<NitroGrantDoc | null>(null);
   const [allNitroGrants, setAllNitroGrants] = useState<NitroGrantDoc[]>([]);
+  const [siteAdminUid, setSiteAdminUid] = useState<string | null>(null);
+  const [siteAdminLabel, setSiteAdminLabel] = useState<string>('أدمن');
   const [nowTick, setNowTick] = useState(() => Date.now());
 
   const [voiceParticipantsByChannel, setVoiceParticipantsByChannel] = useState<
@@ -574,6 +583,42 @@ function MajlisApp() {
       q,
       (snap) => setAllNitroGrants(snap.docs.map((d) => d.data() as NitroGrantDoc)),
       () => setAllNitroGrants([])
+    );
+    return unsub;
+  }, [authReady, uid, isSiteOwner]);
+
+  // Subscribe to public non-PII admin marker so every user sees the golden admin crown
+  useEffect(() => {
+    if (!authReady || !uid) {
+      setSiteAdminUid(null);
+      return;
+    }
+    const adminDocRef = doc(db, 'appConfig', 'admin');
+    const unsub = onSnapshot(
+      adminDocRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { uid?: string; label?: string };
+          const remoteUid = typeof data.uid === 'string' && data.uid ? data.uid : null;
+          setSiteAdminUid(remoteUid);
+          if (typeof data.label === 'string' && data.label.trim()) {
+            setSiteAdminLabel(data.label.trim());
+          }
+          if (isSiteOwner && remoteUid !== uid) {
+            publishSiteAdminMarker(uid, 'أدمن');
+          }
+        } else {
+          setSiteAdminUid(null);
+          if (isSiteOwner) {
+            publishSiteAdminMarker(uid, 'أدمن');
+          }
+        }
+      },
+      () => {
+        if (isSiteOwner) {
+          setSiteAdminUid(uid);
+        }
+      }
     );
     return unsub;
   }, [authReady, uid, isSiteOwner]);
@@ -1439,14 +1484,51 @@ function MajlisApp() {
 
   const handleGrantNitro = async (targetUid: string, active: boolean, durationMs: number) => {
     if (!isSiteOwner) return;
-    const expiresAtMs = active && durationMs > 0 ? Date.now() + durationMs : 0;
-    await grantUserNitro({
+    const grantedBy = auth.currentUser?.email || SITE_OWNER_EMAIL;
+    if (active) {
+      const expiresAtMs = durationMs > 0 ? Date.now() + durationMs : 0;
+      await grantUserNitro({
+        targetUid,
+        active: true,
+        expiresAtMs,
+        grantedBy,
+      });
+      showToast('تم تفعيل النيترو (1080p) لهذا الحساب.');
+    } else {
+      await revokeAllUserNitro({ targetUid, grantedBy });
+      showToast('تم سحب وإيقاف النيترو بالكامل لهذا الحساب.');
+    }
+  };
+
+  const handleDeleteNitroGrant = async (targetUid: string) => {
+    if (!isSiteOwner) return;
+    await revokeAllUserNitro({
       targetUid,
-      active,
-      expiresAtMs,
       grantedBy: auth.currentUser?.email || SITE_OWNER_EMAIL,
     });
-    showToast(active ? 'تم تفعيل النيترو (1080p) لهذا الحساب.' : 'تم إيقاف النيترو لهذا الحساب.');
+    await deleteNitroGrant(targetUid);
+    showToast('تم سحب النيترو وحذف السجل من القائمة.');
+  };
+
+  const handleGrantCoins = async (params: {
+    target: CoinTargetUser;
+    amount: number;
+    mode: 'add' | 'subtract' | 'set';
+  }): Promise<number> => {
+    if (!isSiteOwner) return 0;
+    const nextCoins = await grantUserCoins({
+      targetUid: params.target.uid,
+      amount: params.amount,
+      mode: params.mode,
+    });
+    if (params.mode === 'add') {
+      showToast(`تم منح +${params.amount} كوينز إلى ${params.target.displayName} (رصيده: ${nextCoins}).`);
+    } else if (params.mode === 'subtract') {
+      showToast(`تم خصم ${params.amount} كوينز من ${params.target.displayName} (رصيده: ${nextCoins}).`);
+    } else {
+      showToast(`تم تحديث رصيد ${params.target.displayName} إلى ${nextCoins} كوينز.`);
+    }
+    return nextCoins;
   };
 
   const handleJoinCallInvite = async (invite: {
@@ -1573,6 +1655,10 @@ function MajlisApp() {
                 : Users;
 
   return (
+    <AdminProvider
+      siteAdminUid={siteAdminUid || (isSiteOwner ? uid || null : null)}
+      siteAdminLabel={siteAdminLabel}
+    >
     <div
       dir={getLanguageDir(prefs.language)}
       className="relative flex h-dvh w-screen flex-col overflow-hidden bg-[var(--bg-rail)] text-[var(--text-primary)]"
@@ -1816,6 +1902,8 @@ function MajlisApp() {
             themeClass={equippedThemeClass}
             enterToSend={prefs.enterToSend}
             onClaimGift={handleClaimGift}
+            isSiteOwner={isSiteOwner}
+            onGiveCoinsToFriend={(target) => setModal({ type: 'giveCoins', target })}
             onOpenShop={() => {
               setActiveDmThreadId(null);
               setHomeSection('shop');
@@ -1845,6 +1933,8 @@ function MajlisApp() {
             cosmetics={cosmetics}
             onClaimQuest={handleClaimQuest}
             onGrantNitro={handleGrantNitro}
+            onDeleteNitroGrant={handleDeleteNitroGrant}
+            onOpenGiveCoins={() => setModal({ type: 'giveCoins', target: null })}
             onOpenShop={() => setHomeSection('shop')}
           />
         )
@@ -2234,6 +2324,18 @@ function MajlisApp() {
         />
       )}
 
+      {modal?.type === 'giveCoins' && isSiteOwner && (
+        <GiveCoinsModal
+          currentUser={profile}
+          threads={dmThreads}
+          initialTarget={modal.target}
+          onClose={() => setModal(null)}
+          onLookupByUsername={findUserByUsername}
+          onGrantCoins={handleGrantCoins}
+          onGrantNitro={handleGrantNitro}
+        />
+      )}
+
       <CallOverlay
         currentUserId={profile.uid}
         incomingCall={incomingCall}
@@ -2256,6 +2358,7 @@ function MajlisApp() {
         onUnlockAudio={dmCall.clearAudioBlocked}
       />
     </div>
+    </AdminProvider>
   );
 }
 

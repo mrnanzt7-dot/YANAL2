@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  Trash2,
   Trophy,
   Unlock,
   UserPlus,
@@ -35,6 +36,8 @@ import {
   UserPublicProfile,
   VoiceParticipantDoc,
 } from '../types/chat';
+import { useSiteAdmin } from '../lib/adminContext';
+import { AdminCrownBadge } from './AdminBadge';
 import { Avatar } from './Avatar';
 import { HomeSection } from './DmSidebar';
 import { MajlisEmojiGlyph } from './MessageContent';
@@ -62,6 +65,8 @@ interface FriendsHomeProps {
   cosmetics?: EquippedCosmetics;
   onClaimQuest: (questId: string) => Promise<void>;
   onGrantNitro: (targetUid: string, active: boolean, durationMs: number) => Promise<void>;
+  onDeleteNitroGrant?: (targetUid: string) => Promise<void>;
+  onOpenGiveCoins?: () => void;
   onOpenShop: () => void;
 }
 
@@ -84,8 +89,11 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
   cosmetics = DEFAULT_COSMETICS,
   onClaimQuest,
   onGrantNitro,
+  onDeleteNitroGrant,
+  onOpenGiveCoins,
   onOpenShop,
 }) => {
+  const { siteAdminUid, siteAdminLabel } = useSiteAdmin();
   const [friendTab, setFriendTab] = useState<'all' | 'online' | 'add'>('all');
   const [searchInput, setSearchInput] = useState('');
   const [searching, setSearching] = useState(false);
@@ -268,14 +276,26 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
             {/* Site Owner Admin Control Panel */}
             {isSiteOwner && (
               <div className="rounded-2xl border border-amber-400/30 bg-[#202024] p-5">
-                <div className="mb-3 flex items-center gap-2 text-amber-400">
-                  <ShieldCheck className="h-5 w-5" />
-                  <h3 className="font-display text-base font-bold">
-                    لوحة تحكم صاحب الموقع (منح وإيقاف النيترو)
-                  </h3>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-amber-400">
+                    <ShieldCheck className="h-5 w-5" />
+                    <h3 className="font-display text-base font-bold">
+                      لوحة تحكم صاحب الموقع (منح وإيقاف النيترو)
+                    </h3>
+                  </div>
+                  {onOpenGiveCoins && (
+                    <button
+                      type="button"
+                      onClick={onOpenGiveCoins}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-[#121214] transition-colors hover:bg-amber-400"
+                    >
+                      <Coins className="h-3.5 w-3.5" />
+                      <span>إدارة الكوينز والنيترو</span>
+                    </button>
+                  )}
                 </div>
                 <p className="mb-4 text-xs text-[#949ba4]">
-                  أنت فقط من يستطيع اختيار المستخدمين المسموح لهم ببث 1080p وتفعيل النيترو أو إيقافه عنهم.
+                  أنت فقط من يستطيع منح أو سحب الكوينز والنيترو (بما فيه النيترو المؤقت من المهام أو الهدايا) من أي عضو في الموقع.
                 </p>
 
                 <form onSubmit={handleNitroUserSearch} className="flex flex-wrap items-center gap-2">
@@ -377,17 +397,30 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
                               {g.active ? `مفعّل · ${formatRemainingTime(g.expiresAtMs)}` : 'موقوف'}
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => onGrantNitro(g.uid, !g.active, g.active ? 0 : nitroDuration)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
-                              g.active
-                                ? 'bg-[#da373c]/20 text-[#f23f43] hover:bg-[#da373c] hover:text-white'
-                                : 'bg-[#23a55a]/20 text-[#23a55a] hover:bg-[#23a55a] hover:text-white'
-                            }`}
-                          >
-                            {g.active ? 'إيقاف' : 'تفعيل'}
-                          </button>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onGrantNitro(g.uid, !g.active, g.active ? 0 : nitroDuration)}
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+                                g.active
+                                  ? 'bg-[#da373c]/20 text-[#f23f43] hover:bg-[#da373c] hover:text-white'
+                                  : 'bg-[#23a55a]/20 text-[#23a55a] hover:bg-[#23a55a] hover:text-white'
+                              }`}
+                            >
+                              {g.active ? 'سحب / إيقاف' : 'تفعيل'}
+                            </button>
+                            {onDeleteNitroGrant && (
+                              <button
+                                type="button"
+                                onClick={() => onDeleteNitroGrant(g.uid)}
+                                title="حذف من القائمة"
+                                aria-label="حذف من القائمة"
+                                className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/[0.06] text-[#949ba4] transition-colors hover:bg-[#da373c]/25 hover:text-red-300"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -408,6 +441,8 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
         profile={profile}
         rewards={rewards}
         cosmetics={cosmetics}
+        isSiteOwner={isSiteOwner}
+        onOpenGiveCoins={onOpenGiveCoins}
         onBuyShopItem={onBuyShopItem}
         onEquipShopItem={onEquipShopItem}
         onUnequipCosmetic={onUnequipCosmetic}
@@ -656,10 +691,27 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
               {foundUser && (
                 <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#202024] p-4">
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar src={foundUser.photoURL} name={foundUser.displayName} size="md" ringColor="border-[#202024]" />
+                    <Avatar
+                      src={foundUser.photoURL}
+                      name={foundUser.displayName}
+                      size="md"
+                      ringColor="border-[#202024]"
+                      isAdmin={Boolean(siteAdminUid && foundUser.uid === siteAdminUid)}
+                    />
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-white">
-                        {foundUser.displayName}
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`truncate text-sm font-bold ${
+                            siteAdminUid && foundUser.uid === siteAdminUid
+                              ? 'text-amber-200'
+                              : 'text-white'
+                          }`}
+                        >
+                          {foundUser.displayName}
+                        </span>
+                        {siteAdminUid && foundUser.uid === siteAdminUid && (
+                          <AdminCrownBadge label={siteAdminLabel} compact />
+                        )}
                       </div>
                       <div className="truncate text-xs text-[#949ba4]">@{foundUser.username}</div>
                     </div>
@@ -690,7 +742,9 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
               <div className="mb-2 text-[11px] font-semibold tracking-wide text-[#949ba4]">
                 {friendTab === 'online' ? 'متصل' : 'جميع الأصدقاء'} — {friendsList.length}
               </div>
-              {friendsList.map((f) => (
+              {friendsList.map((f) => {
+                const isFriendAdmin = Boolean(siteAdminUid && f.uid === siteAdminUid);
+                return (
                 <div
                   key={f.threadId}
                   className="flex items-center justify-between gap-3 rounded-xl border-t border-white/[0.05] px-3 py-3 transition-colors hover:bg-[#242429]"
@@ -706,10 +760,18 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
                       size="md"
                       status="online"
                       ringColor="border-[#1a1a1e]"
+                      isAdmin={isFriendAdmin}
                     />
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-[#f2f3f5]">
-                        {f.displayName}
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`truncate text-sm font-semibold ${
+                            isFriendAdmin ? 'text-amber-200' : 'text-[#f2f3f5]'
+                          }`}
+                        >
+                          {f.displayName}
+                        </span>
+                        {isFriendAdmin && <AdminCrownBadge label={siteAdminLabel} compact />}
                       </div>
                       <div className="truncate text-xs text-[#949ba4]">
                         {f.lastMessageText || 'متصل'}
@@ -726,7 +788,8 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
                     <MessageCircle className="h-4 w-4" />
                   </button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
