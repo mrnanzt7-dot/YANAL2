@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Coins,
   Crown,
+  Flame,
   Gift,
   Headphones,
   Loader2,
@@ -31,6 +32,11 @@ import {
   ShopCategory,
   UserRewardsDoc,
 } from '../lib/shopCatalog';
+import {
+  claimDailyStreak,
+  DAILY_STREAK_REWARDS,
+  getDailyStreakState,
+} from '../lib/soundboard';
 import {
   ChannelDoc,
   DmThreadDoc,
@@ -65,6 +71,7 @@ interface FriendsHomeProps {
   onUnequipCosmetic?: (kind: 'decoration' | 'nameplate' | 'effect') => void;
   cosmetics?: EquippedCosmetics;
   onClaimQuest: (questId: string) => Promise<void>;
+  onClaimDailyReward?: (coins: number, streakDay: number) => Promise<void>;
   onGrantNitro: (targetUid: string, active: boolean, durationMs: number) => Promise<void>;
   onDeleteNitroGrant?: (targetUid: string) => Promise<void>;
   onOpenGiveCoins?: () => void;
@@ -90,6 +97,7 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
   onUnequipCosmetic = () => {},
   cosmetics = DEFAULT_COSMETICS,
   onClaimQuest,
+  onClaimDailyReward,
   onGrantNitro,
   onDeleteNitroGrant,
   onOpenGiveCoins,
@@ -103,8 +111,10 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
   const [foundUser, setFoundUser] = useState<FoundUserSummary | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  // Quest state
+  // Quest & daily streak state
   const [claimingId, setClaimingId] = useState<string | null>(null);
+  const [streakState, setStreakState] = useState(() => getDailyStreakState(profile.uid));
+  const [claimingDaily, setClaimingDaily] = useState(false);
 
   // Site owner Nitro grant panel state
   const [nitroSearch, setNitroSearch] = useState('');
@@ -522,6 +532,85 @@ export const FriendsHome: React.FC<FriendsHomeProps> = ({
                       {formatRemainingTime(nitroStatus.expiresAtMs)}
                     </span>
                   </span>
+                </div>
+              </div>
+            )}
+
+            {onClaimDailyReward && (
+              <div className="rounded-2xl border border-amber-400/30 bg-gradient-to-l from-amber-500/15 via-[#202024] to-[#202024] p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/30">
+                      <Flame className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-sm font-bold text-white">مكافأة الدخول اليومية</h2>
+                        <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 tabular-nums">
+                          اليوم {streakState.streakDay} / 7
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#949ba4]">
+                        {streakState.claimedToday
+                          ? 'استلمت مكافأة اليوم! عد غداً لتحصل على المزيد من الكوينز.'
+                          : `مكافأة اليوم: +${streakState.todayReward} كوينز للمتجر`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {streakState.claimedToday ? (
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#23a55a]/15 px-3 py-1.5 text-xs font-semibold text-[#6ee7b7]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>تم الاستلام</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={claimingDaily}
+                      onClick={async () => {
+                        setClaimingDaily(true);
+                        try {
+                          const res = claimDailyStreak(profile.uid);
+                          if (res.coins > 0) {
+                            await onClaimDailyReward(res.coins, res.streakDay);
+                          }
+                          setStreakState(getDailyStreakState(profile.uid));
+                        } finally {
+                          setClaimingDaily(false);
+                        }
+                      }}
+                      className="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-bold text-[#121214] transition-colors hover:bg-amber-300 disabled:opacity-50"
+                    >
+                      {claimingDaily ? 'جارٍ الاستلام...' : `استلام +${streakState.todayReward}`}
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-4 grid grid-cols-7 gap-1.5">
+                  {DAILY_STREAK_REWARDS.map((amount, idx) => {
+                    const dayNum = idx + 1;
+                    const done =
+                      dayNum < streakState.streakDay ||
+                      (dayNum === streakState.streakDay && streakState.claimedToday);
+                    const isToday = dayNum === streakState.streakDay && !streakState.claimedToday;
+                    return (
+                      <div
+                        key={dayNum}
+                        className={`flex flex-col items-center justify-center rounded-xl py-2 text-center ring-1 ${
+                          done
+                            ? 'bg-[#23a55a]/15 text-[#6ee7b7] ring-[#23a55a]/30'
+                            : isToday
+                              ? 'bg-amber-400/20 text-amber-200 ring-amber-400/50'
+                              : 'bg-[#121214]/70 text-[#64748b] ring-white/[0.05]'
+                        }`}
+                      >
+                        <span className="text-[9px] font-bold">يوم {dayNum}</span>
+                        <span className="mt-0.5 font-mono text-[11px] font-bold tabular-nums">
+                          {done ? '✓' : `+${amount}`}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

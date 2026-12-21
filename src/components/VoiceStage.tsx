@@ -9,6 +9,7 @@ import {
   Minimize2,
   MonitorOff,
   MonitorUp,
+  Music2,
   PanelRightClose,
   PanelRightOpen,
   PhoneOff,
@@ -31,6 +32,7 @@ import {
   ScreenResolution,
 } from '../hooks/useScreenShare';
 import { RemoteAudioStream } from '../hooks/useVoiceAudio';
+import { SOUNDBOARD_SOUNDS } from '../lib/soundboard';
 import { ChannelDoc, VoiceParticipantDoc } from '../types/chat';
 import { Avatar } from './Avatar';
 
@@ -104,6 +106,9 @@ interface VoiceStageProps {
   cameraError?: string | null;
   onToggleCamera?: () => void;
   onClearCameraError?: () => void;
+  peerVolumes?: Record<string, number>;
+  onSetPeerVolume?: (peerUid: string, volume: number) => void;
+  onTriggerSoundboard?: (soundId: string) => void;
 }
 
 const RESOLUTIONS: ScreenResolution[] = ['480p', '720p', '1080p'];
@@ -153,6 +158,9 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   cameraError = null,
   onToggleCamera,
   onClearCameraError,
+  peerVolumes = {},
+  onSetPeerVolume,
+  onTriggerSoundboard,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
@@ -162,6 +170,9 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fitMode, setFitMode] = useState<'contain' | 'cover'>('contain');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [showSoundboard, setShowSoundboard] = useState(false);
+  const [volumePopoverUid, setVolumePopoverUid] = useState<string | null>(null);
+  const [soundCooldown, setSoundCooldown] = useState(false);
   const [videoMeta, setVideoMeta] = useState<{ width: number; height: number; fps?: number } | null>(
     null
   );
@@ -658,6 +669,58 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                         مشاهدة
                       </button>
                     )}
+                    {isConnectedHere && p.uid !== currentUserId && onSetPeerVolume && (
+                      <div className="relative">
+                        {(() => {
+                          const pVol = peerVolumes[p.uid] ?? 100;
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVolumePopoverUid((cur) => (cur === p.uid ? null : p.uid))
+                                }
+                                title={`صوت ${p.displayName}: ${pVol}%`}
+                                aria-label={`تحكم بصوت ${p.displayName}`}
+                                className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+                                  pVol === 0
+                                    ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                                    : 'bg-white/[0.06] text-[#cbd5e1] hover:bg-white/[0.14]'
+                                }`}
+                              >
+                                {pVol === 0 ? (
+                                  <VolumeX className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Volume2 className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                              {volumePopoverUid === p.uid && (
+                                <div className="absolute bottom-9 left-0 z-30 w-44 rounded-xl border border-white/[0.1] bg-[#1a1a1e] p-2.5 shadow-2xl">
+                                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                                    <span className="truncate font-semibold text-[#f1f5f9]">
+                                      صوت {p.displayName}
+                                    </span>
+                                    <span className="font-mono text-[#94a3b8] tabular-nums">
+                                      {pVol}%
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    step={5}
+                                    value={pVol}
+                                    onChange={(e) => onSetPeerVolume(p.uid, Number(e.target.value))}
+                                    aria-label={`مستوى صوت ${p.displayName}`}
+                                    className="stream-slider w-full cursor-pointer"
+                                  />
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -756,31 +819,81 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                           <MicOff className="h-3 w-3 shrink-0 text-red-400" />
                         )}
                       </div>
-                      {isConnectedHere && p.uid !== currentUserId && voicePeerStates[p.uid] && (
-                        <span
-                          className={`shrink-0 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold ${
-                            voicePeerStates[p.uid] === 'connected'
-                              ? 'text-[#23a55a]'
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {isConnectedHere && p.uid !== currentUserId && voicePeerStates[p.uid] && (
+                          <span
+                            className={`shrink-0 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold ${
+                              voicePeerStates[p.uid] === 'connected'
+                                ? 'text-[#23a55a]'
+                                : voicePeerStates[p.uid] === 'failed'
+                                  ? 'text-red-400'
+                                  : 'text-amber-300'
+                            }`}
+                          >
+                            {voicePeerStates[p.uid] === 'connected'
+                              ? 'صوت متصل'
                               : voicePeerStates[p.uid] === 'failed'
-                                ? 'text-red-400'
-                                : 'text-amber-300'
-                          }`}
-                        >
-                          {voicePeerStates[p.uid] === 'connected'
-                            ? 'صوت متصل'
-                            : voicePeerStates[p.uid] === 'failed'
-                              ? 'تعذّر الربط'
-                              : 'جاري الربط...'}
-                        </span>
-                      )}
-                      {isLive && isConnectedHere && p.uid !== currentUserId && (
-                        <button
-                          onClick={() => onWatchStream(p.uid)}
-                          className="shrink-0 rounded-lg bg-[#5865f2] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
-                        >
-                          مشاهدة البث
-                        </button>
-                      )}
+                                ? 'تعذّر الربط'
+                                : 'جاري الربط...'}
+                          </span>
+                        )}
+                        {isConnectedHere && p.uid !== currentUserId && onSetPeerVolume && (() => {
+                          const pVol = peerVolumes[p.uid] ?? 100;
+                          return (
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVolumePopoverUid((cur) => (cur === p.uid ? null : p.uid))
+                                }
+                                title={`صوت ${p.displayName}: ${pVol}%`}
+                                aria-label={`تحكم بصوت ${p.displayName}`}
+                                className={`flex h-7 w-7 items-center justify-center rounded-lg backdrop-blur-xs transition-colors ${
+                                  pVol === 0
+                                    ? 'bg-red-500/80 text-white'
+                                    : 'bg-black/60 text-white hover:bg-black/80'
+                                }`}
+                              >
+                                {pVol === 0 ? (
+                                  <VolumeX className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Volume2 className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                              {volumePopoverUid === p.uid && (
+                                <div className="absolute bottom-9 left-0 z-30 w-44 rounded-xl border border-white/[0.1] bg-[#1a1a1e] p-2.5 shadow-2xl">
+                                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                                    <span className="truncate font-semibold text-[#f1f5f9]">
+                                      صوت {p.displayName}
+                                    </span>
+                                    <span className="font-mono text-[#94a3b8] tabular-nums">
+                                      {pVol}%
+                                    </span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    step={5}
+                                    value={pVol}
+                                    onChange={(e) => onSetPeerVolume(p.uid, Number(e.target.value))}
+                                    aria-label={`مستوى صوت ${p.displayName}`}
+                                    className="stream-slider w-full cursor-pointer"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {isLive && isConnectedHere && p.uid !== currentUserId && (
+                          <button
+                            onClick={() => onWatchStream(p.uid)}
+                            className="shrink-0 rounded-lg bg-[#5865f2] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#4752c4] whitespace-nowrap"
+                          >
+                            مشاهدة البث
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -970,6 +1083,61 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({
                   <MonitorUp className="h-5 w-5" />
                 )}
               </button>
+
+              {onTriggerSoundboard && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setShowSoundboard((v) => !v)}
+                    title="ساوند بورد الغرفة الصوتية"
+                    aria-label="ساوند بورد الغرفة الصوتية"
+                    className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
+                      showSoundboard
+                        ? 'bg-[#5865f2] text-white hover:bg-[#4752c4]'
+                        : 'bg-[#202024] text-[#f1f5f9] ring-1 ring-white/[0.08] hover:bg-[#2a2a2f]'
+                    }`}
+                  >
+                    <Music2 className="h-5 w-5" />
+                  </button>
+
+                  {showSoundboard && (
+                    <div className="absolute bottom-14 left-1/2 z-40 w-72 -translate-x-1/2 rounded-2xl border border-white/[0.1] bg-[#1a1a1e] p-3 shadow-2xl sm:left-0 sm:translate-x-0">
+                      <div className="mb-2.5 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-[#f1f5f9]">
+                          <Music2 className="h-3.5 w-3.5 text-[#a5b4fc]" />
+                          <span>ساوند بورد الغرفة</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowSoundboard(false)}
+                          aria-label="إغلاق الساوند بورد"
+                          className="rounded-lg p-1 text-[#949ba4] hover:bg-white/[0.08] hover:text-white"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {SOUNDBOARD_SOUNDS.map((snd) => (
+                          <button
+                            key={snd.id}
+                            type="button"
+                            disabled={soundCooldown}
+                            onClick={() => {
+                              setSoundCooldown(true);
+                              onTriggerSoundboard(snd.id);
+                              window.setTimeout(() => setSoundCooldown(false), 700);
+                            }}
+                            className={`flex items-center gap-2 rounded-xl bg-gradient-to-l px-2.5 py-2 text-right text-xs font-semibold ring-1 transition-all hover:brightness-125 active:scale-[0.97] disabled:opacity-50 ${snd.color}`}
+                          >
+                            <span className="text-base leading-none">{snd.emoji}</span>
+                            <span className="truncate">{snd.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <button
                 onClick={onLeave}

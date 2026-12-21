@@ -69,6 +69,7 @@ import {
   deleteChannelMessage,
   deleteNitroGrant,
   deleteServer,
+  deleteVoiceSignal,
   editChannelMessage,
   findUserByUsername,
   grantUserCoins,
@@ -92,6 +93,7 @@ import {
   sendDmCallInviteMessage,
   sendDmMessage,
   sendDmMessageWithAttachment,
+  sendVoiceSignal,
   syncUserProfile,
   togglePinMessage,
   toggleReaction,
@@ -134,6 +136,12 @@ import {
   UserRewardsDoc,
 } from './lib/shopCatalog';
 import {
+  getSoundboardMeta,
+  loadPeerVolumes,
+  playSoundboardEffect,
+  savePeerVolume,
+} from './lib/soundboard';
+import {
   CallSessionDoc,
   ChannelDoc,
   ChannelMessageDoc,
@@ -141,6 +149,7 @@ import {
   DmMessageDoc,
   DmThreadDoc,
   JoinedServerRef,
+  makeSafeId,
   MemberRole,
   ReactionKey,
   ServerDoc,
@@ -148,6 +157,7 @@ import {
   UserPublicProfile,
   UserStatus,
   VoiceParticipantDoc,
+  VoiceSignalDoc,
 } from './types/chat';
 
 type ModalState =
@@ -174,10 +184,11 @@ type ModalState =
 const RemoteAudioPlayer: React.FC<{
   stream: MediaStream;
   deafened: boolean;
+  volume: number;
   playTrigger: number;
   onBlocked: () => void;
   onPlaying: () => void;
-}> = ({ stream, deafened, playTrigger, onBlocked, onPlaying }) => {
+}> = ({ stream, deafened, volume, playTrigger, onBlocked, onPlaying }) => {
   const ref = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -187,7 +198,7 @@ const RemoteAudioPlayer: React.FC<{
       el.srcObject = stream;
     }
     el.muted = deafened;
-    el.volume = 1;
+    el.volume = Math.max(0, Math.min(1, volume));
     if (deafened) return;
 
     const p = el.play();
@@ -202,7 +213,7 @@ const RemoteAudioPlayer: React.FC<{
         }
       });
     }
-  }, [stream, deafened, playTrigger, onBlocked, onPlaying]);
+  }, [stream, deafened, volume, playTrigger, onBlocked, onPlaying]);
 
   return <audio ref={ref} autoPlay playsInline className="hidden" />;
 };
@@ -250,6 +261,8 @@ function MajlisApp() {
   const [deafened, setDeafened] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [audioPlayTrigger, setAudioPlayTrigger] = useState(0);
+  const [peerVolumes, setPeerVolumes] = useState<Record<string, number>>(() => loadPeerVolumes());
+  const playedSoundIdsRef = useRef<Set<string>>(new Set());
 
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1102,6 +1115,80 @@ function MajlisApp() {
     };
   }, [connectedVoice, uid]);
 
+  // Real-time voice channel soundboard receiver
+  useEffect(() => {
+    if (!connectedVoice || !uid) return;
+    const { serverId, channelId } = connectedVoice;
+    const q = query(
+      collection(db, 'servers', serverId, 'channels', channelId, 'voiceSignals'),
+      where('toUid', '==', uid)
+    );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        snap.docs.forEach((docSnap) => {
+          const sig = docSnap.data() as VoiceSignalDoc;
+          if (!sig.streamSessionId?.startsWith('snd_') && sig.type !== 'sound') return;
+          if (playedSoundIdsRef.current.has(sig.id)) return;
+          playedSoundIdsRef.current.add(sig.id);
+          deleteVoiceSignal(serverId, channelId, sig.id);
+          try {
+            const parsed = JSON.parse(sig.payload || '{}') as {
+              soundId?: string;
+              senderName?: string;
+            };
+            if (!parsed.soundId) return;
+            if (!deafenedStateRef.current) {
+              playSoundboardEffect(parsed.soundId, 75);
+            }
+            const meta = getSoundboardMeta(parsed.soundId);
+            if (meta) {
+              showToast(`${meta.emoji} ${parsed.senderName || 'صديق'}: ${meta.label}`);
+            }
+          } catch {
+            // ignore malformed sound payload
+          }
+        });
+      },
+      () => {}
+    );
+    return () => unsub();
+  }, [connectedVoice, uid, showToast]);
+
+  const handleSetPeerVolume = useCallback((peerUid: string, volume: number) => {
+    setPeerVolumes(savePeerVolume(peerUid, volume));
+  }, []);
+
+  const handleTriggerSoundboard = useCallback(
+    async (soundId: string) => {
+      if (!deafenedStateRef.current) {
+        playSoundboardEffect(soundId, 75);
+      }
+      if (!connectedVoice || !profile) return;
+      const meta = getSoundboardMeta(soundId);
+      const targets = connectedVoiceParticipants.filter((p) => p.uid !== profile.uid);
+      const payload = JSON.stringify({
+        soundId,
+        senderName: profile.displayName,
+      });
+      await Promise.all(
+        targets.map((p) =>
+          sendVoiceSignal(connectedVoice.serverId, connectedVoice.channelId, {
+            fromUid: profile.uid,
+            toUid: p.uid,
+            streamSessionId: makeSafeId('snd'),
+            type: 'sound',
+            payload,
+          })
+        )
+      );
+      if (meta && targets.length === 0) {
+        showToast(`${meta.emoji} ${meta.label}`);
+      }
+    },
+    [connectedVoice, profile, connectedVoiceParticipants, showToast]
+  );
+
   // Leave voice & end active DM calls cleanly on tab close, refresh, or mobile pagehide
   useEffect(() => {
     const handleUnload = () => {
@@ -1620,6 +1707,17 @@ function MajlisApp() {
     );
   };
 
+  const handleClaimDailyReward = async (coins: number, streakDay: number) => {
+    if (!uid || coins <= 0) return;
+    const next: UserRewardsDoc = {
+      ...rewardsRef.current,
+      coins: rewardsRef.current.coins + coins,
+    };
+    setRewards(next);
+    await saveUserRewards(next);
+    showToast(`مكافأة اليوم ${streakDay}: حصلت على +${coins} كوينز!`);
+  };
+
   const applyGiftReward = async (kind: GiftKind) => {
     if (!uid) return;
     const meta = getGiftMeta(kind);
@@ -1858,6 +1956,7 @@ function MajlisApp() {
             key={item.uid}
             stream={item.stream}
             deafened={deafened}
+            volume={(peerVolumes[item.uid] ?? 100) / 100}
             playTrigger={audioPlayTrigger}
             onBlocked={voiceAudio.markAudioBlocked}
             onPlaying={voiceAudio.clearAudioBlocked}
@@ -2119,6 +2218,7 @@ function MajlisApp() {
             onUnequipCosmetic={handleUnequipCosmetic}
             cosmetics={cosmetics}
             onClaimQuest={handleClaimQuest}
+            onClaimDailyReward={handleClaimDailyReward}
             onGrantNitro={handleGrantNitro}
             onDeleteNitroGrant={handleDeleteNitroGrant}
             onOpenGiveCoins={() => setModal({ type: 'giveCoins', target: null })}
@@ -2224,6 +2324,9 @@ function MajlisApp() {
           cameraError={voiceAudio.cameraError}
           onToggleCamera={voiceAudio.toggleCamera}
           onClearCameraError={voiceAudio.clearCameraError}
+          peerVolumes={peerVolumes}
+          onSetPeerVolume={handleSetPeerVolume}
+          onTriggerSoundboard={handleTriggerSoundboard}
         />
       ) : activeChannel && activeServerId ? (
         <ChatArea

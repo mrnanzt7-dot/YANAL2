@@ -477,8 +477,14 @@ export function useScreenShare({
           .sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
 
         docs.forEach((sig) => {
-          // Leave WebRTC voice-audio mesh signals for useVoiceAudio
-          if (sig.streamSessionId?.startsWith('aud_')) return;
+          // Leave WebRTC voice-audio mesh and soundboard signals for their listeners
+          if (
+            sig.streamSessionId?.startsWith('aud_') ||
+            sig.streamSessionId?.startsWith('snd_') ||
+            sig.type === 'sound'
+          ) {
+            return;
+          }
           if (processedIdsRef.current.has(sig.id)) return;
           processedIdsRef.current.add(sig.id);
 

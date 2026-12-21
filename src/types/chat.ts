@@ -161,7 +161,7 @@ export interface VoiceParticipantDoc {
   updatedAt?: Timestamp;
 }
 
-export type VoiceSignalType = 'request' | 'offer' | 'answer' | 'ice';
+export type VoiceSignalType = 'request' | 'offer' | 'answer' | 'ice' | 'sound';
 
 export interface VoiceSignalDoc {
   id: string;
